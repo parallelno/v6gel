@@ -1,3 +1,12 @@
+.func
+
+/*******************************************************************************
+            ; DEBUG. TODO: delete it
+*******************************************************************************/
+frame_counter:
+            .byte 0
+/*******************************************************************************/
+
 init_render:
             ; init band_sprites1 & band_sprites2
             lxi h, band_sprites1
@@ -8,9 +17,19 @@ init_render:
             ; init band_new_offset
             A_TO_ZERO(0)
             sta band_new_offset
+
+/*******************************************************************************
+            ; DEBUG. TODO: delete it
+*******************************************************************************/
+            ; init frame counter
+            A_TO_ZERO(0)
+            sta frame_counter
             ret
+/*******************************************************************************/
+.endfunc
 
 
+.func
 ; renders sprites to the back buffer, then copies them to the screen
 ; update_render_onscr total cc must be < than update_render_offscr (83128 cc)
 ; stats:
@@ -20,9 +39,16 @@ update_render_onscr:
             call swap_bands
             call update_bands
             call draw_bands
+
+            ; increment a frame counter
+            lxi h, frame_counter
+            inr m
             ret
+.endfunc
 
 
+
+.func
 ; v1. 1468 cc
 ; v2. 1320 cc
 ; v3. 712 cc
@@ -56,8 +82,10 @@ swap_bands:
             A_TO_ZERO(0)
             call mem_erase_sp
             ret
+.endfunc
 
 
+.func
 ; v1. 12528 cc
 ; v2. 12572 cc
 ; v3. 12932 cc
@@ -172,8 +200,10 @@ update_bands_sprite_idx:
             cpi SPR_MAX
             jnz update_bands_loop
             ret
+.endfunc
 
 
+.func
 ; init band_sprite
 ; in:
 ; b - width
@@ -266,52 +296,59 @@ init_band_band_y:
             HL_ADVANCE(band.sprite + 1, band.sprite)
             mov m, c
             ret
+.endfunc
 
 
+.func
 .dw 0 ; aligner
 .db 0 ; aligner
-skipped_bands:
+overlapped_bands:
             .byte 0
 rendered_bands:
             .byte 0
 total_cost:
-            .word 0
+            .byte 0
+total_cost_h:
+            .byte 0
+skipped_bands:
+            .byte 0
 
 ; erase old sprites, draw new sprites.
 ; v1. 7996 cc
 draw_bands:
 /*******************************************************************************
-            ; DEBUG:
-            ; TODO: delete it
+            ; DEBUG. TODO: delete it
 *******************************************************************************/
             lxi h, 0
-            shld skipped_bands
+            shld overlapped_bands
             shld total_cost
-
+            mvi a, 0
+            sta skipped_bands
+/*******************************************************************************/
 
             lxi h, bands1
             lxi d, bands2
             lda band_new_offset
             rrc ; check the 0-bit
-            jnc @no_swap
+            jnc render_beam_no_swap
             xchg
-@no_swap:
-            shld @band_new + 1
+render_beam_no_swap:
+            shld render_beam_band_new + 1
             xchg
-            shld @band_old + 1
-            jmp @skip_band_set
+            shld render_beam_band_old + 1
+            jmp render_beam_skip_band_set
 
-@reset_loops:
-@band_new:
+render_beam_reset_loops:
+render_beam_band_new:
             lxi d, TEMP_WORD
-@band_old:
+render_beam_band_old:
             lxi h, TEMP_WORD
-@skip_band_set:
+render_beam_skip_band_set:
             ; de - bands new
             ; hl - bands old
             A_TO_ZERO(0)
-            sta @band_y + 1
-@loop:      ; infinite loop over all bands
+            sta render_beam_band_y + 1
+render_beam_loop:      ; infinite loop over all bands
 
             push h
             push d
@@ -325,33 +362,34 @@ draw_bands:
 
             ; b - new+old cost
             ; go next if a band is empty
-            jz @next_beam ; TODO: error. costs `200 + 56` make the cost zero
+render_beam_check_cost:
+            jz skip_band ; TODO: error. costs `200 + 56` make the cost zero
 
             ; if a beam is below a band_y, we good to render
+            ; TODO: error. it must check  band_y+band_h instead of just band_y
             push h
-            lxi h, @band_y + 1
+            lxi h, render_beam_band_y + 1
             mov l, m
             mvi h, >scr_y_to_timer
             mov c, m
             ; c - band scr_y remaped to the timer range [30, 221]
             call get_frame_timer
             ; a - current timer
-            ; c - band height mapped to a timer range
+            ; c - band_y mapped to a timer range
             cmp c
             pop h
-            jc @render_beam
+            jc render_band
 
-            ; check if a beam is above a band height + new+old cost
+            ; check if a beam is above a band_y + new+old cost
             ; b - new+old cost
             sub b
             cmp c
-            jc @beam_overlaps
+            jc beam_overlaps
 
 
-@render_beam:
+render_band:
 /*******************************************************************************
-            ; DEBUG:
-            ; TODO: delete it
+            ; DEBUG. TODO: delete it
 *******************************************************************************/
             lda rendered_bands
             inr a
@@ -368,8 +406,7 @@ draw_bands:
             mov h, a
             shld total_cost
             pop h
-/*******************************************************************************
-*******************************************************************************/
+/*******************************************************************************/
             ; hl - bands new
             ; de - bands old
 
@@ -408,22 +445,29 @@ draw_bands:
             add m
             mov m, a
 
-            jz @exit
+            jz render_beam_exit
 
 /*******************************************************************************
-            ; DEBUG:
-            ; TODO: delete it
+            ; DEBUG. TODO: delete it
 *******************************************************************************/
-            jmp @next_beam
-@beam_overlaps:
+            jmp next_beam_real
 
-            lda skipped_bands
+beam_overlaps:
+
+            lda overlapped_bands
             inr a
-            sta skipped_bands
-/*******************************************************************************
-*******************************************************************************/
+            sta overlapped_bands
+            jmp next_beam_real
+/*******************************************************************************/
 
-@next_beam:
+skip_band:
+            lda next_beam
+            inr a
+            sta next_beam
+            jmp next_beam_real
+/*******************************************************************************/
+
+next_beam_real:
             LXI_B_TO_DIFF(band.cost, band.size)
             ; advance old and new band ptrs
             pop h
@@ -434,21 +478,22 @@ draw_bands:
             dad b
 
             ; check band end
-@band_y:
+render_beam_band_y:
             mvi a, TEMP_BYTE ; band_y
             adi BAND_HEIGHT
-            sta @band_y + 1
-            jnz @loop
-            jmp @reset_loops
+            sta render_beam_band_y + 1
+            jnz render_beam_loop
+            jmp render_beam_reset_loops
 
-@exit:
+render_beam_exit:
             ; clean up the stack
             pop h
             pop h
             ret
-band_y: = @band_y
+band_y: = render_beam_band_y
+.endfunc
 
-
+.func
 ; erase old sprites in the band
 ; in:
 ; a - sprite count
@@ -487,3 +532,4 @@ erase_band_sprites:
             jnz @loop
 
             ret
+.endfunc

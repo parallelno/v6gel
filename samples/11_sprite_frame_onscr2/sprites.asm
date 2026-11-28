@@ -35,11 +35,7 @@ sprite14: sprite (scr_addr_y= 18, scr_addr_x=SPRITE_X_SCR_ADDR, frame_ptr=_knigh
 ; band6 - y192, (15+15+15+15+3)*2 = 126 (0x7E) sprite lines
 ; band7 - y224, (12+15)*2 = 54 (0x36) sprite lines
 
-; 8 bands
-; band8  - y128, (15+4)*2 = 38 (0x26) sprite lines
-; band9  - y160, (11+15+15)*2 = 82 (0x52) sprite lines
-; band10 - y192, (15+15+15+15+3)*2 = 126 (0x7E) sprite lines
-; band11 - y224, (12+15)*2 = 54 (0x36) sprite lines
+
 
 ; sprite rendered in a band. can be a verticaly split portion.
 .struct band_sprite
