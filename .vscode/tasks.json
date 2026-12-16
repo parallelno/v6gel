@@ -2,12 +2,12 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "make 11_sprite_frame_onscr2",
-            "detail": "Builds the 11_sprite_frame_onscr2 sample ROM (assets, v6 engine, main.asm, link).",
+            "label": "make 08_sprite_anim",
+            "detail": "Builds the 08_sprite_anim sample ROM (assets, v6 engine, main.asm, link).",
             "type": "shell",
             "command": "make",
             "options": {
-                "cwd": "${workspaceFolder}/samples/11_sprite_frame_onscr2"
+                "cwd": "${workspaceFolder}/samples/08_sprite_anim"
             },
             "group": {
                 "kind": "build",

@@ -12,10 +12,10 @@
 -- =============================================================================
 
 local pc = GetPC()
-local frame = GetByteGlobal(A_FRAME_COUNTER)
 
 
 if pc == draw_bands then
+    local frame = GetByteGlobal(frame_counter)
     print(string.format("============ draw_bands (frame_counter=%d) ============", frame))
     return
 end
@@ -43,12 +43,12 @@ if pc == render_band then
     local cy = GetFlagC()
 
     if cy then
-        print(string.format("render_beam: band_y=%d, timer (%d) < band_y_in_timer (%d)]",
+        print(string.format("render_band: band_y=%d, timer (%d) < band_y_in_timer (%d)]",
             band_y, timer, band_y_in_timer))
     else
         timer = timer + cost
-        print(string.format("render_beam: band_y=%d, timer (%d) - cost (%d) > band_y_in_timer (%d)]",
-            band_y, timer, cost, band_y_in_timer))
+        print(string.format("render_band: band_y=%d, timer (%d) - cost (%d) (%d) > band_y_in_timer (%d)]",
+            band_y, timer, cost, timer-cost, band_y_in_timer))
     end
     return
 end
@@ -61,7 +61,7 @@ if pc == beam_overlaps then
     local cost   = GetB()
 
     timer = timer + cost
-    print(string.format("render_beam: band_y=%d, timer (%d) - cost (%d) > band_y_in_timer (%d)]",
-        band_y, timer, cost, band_y_in_timer))
+    print(string.format("beam_overlaps: band_y=%d, timer (%d) - cost (%d) (%d) > band_y_in_timer (%d)]",
+        band_y, timer, cost, timer-cost, band_y_in_timer))
     return
 end

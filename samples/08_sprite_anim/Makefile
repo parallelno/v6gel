@@ -167,6 +167,9 @@ rom: $(OUT_ROM)
 # engine consts/macros and the generated *_meta.asm files (exported together with
 # the asset objects), so depend on all of them: a changed .include has to
 # re-assemble main.o.
+# The assembler's -g records source locations for main.asm symbols, including
+# constants such as ANIM_DEF_R. If adding -g to an existing build, run
+# `make clean` and then `make`: changing flags alone won't rebuild main.o.
 $(MAIN_OBJ): $(SAMPLE_SRCS) $(ENGINE_SRCS) $(ASSET_OBJS)
 	$(call mkdir,$(dir $(MAIN_OBJ)))
 	@echo === samples/08_sprite_anim: Assemble the main file ===
@@ -174,8 +177,12 @@ $(MAIN_OBJ): $(SAMPLE_SRCS) $(ENGINE_SRCS) $(ASSET_OBJS)
 	    -D STACK_MAIN_PROGRAM_ADDR=$(STACK_MAIN_PROGRAM_ADDR) \
 	    -D V6_ROOMS=$(V6_ROOMS) \
 	    -D V6_HERO=$(V6_HERO) \
-	    -o "$(MAIN_OBJ)" -f obj
+	    -o "$(MAIN_OBJ)" -f obj -g
 
+# With -g, v6clang writes both the runnable .rom and a companion .elf with
+# debug information. In the VS Code *.project.json, set run.executable to the
+# .rom and run.debugArtifact to the matching .elf. The extension uses the ELF
+# for Ctrl-hover and Go to Definition, not the ROM or the .map files.
 $(OUT_ROM): $(MAIN_OBJ) $(V6_OBJ) $(ASSET_OBJS)
 	$(call mkdir,$(OUT_DIR))
 	@echo === samples/08_sprite_anim: Linking ===
@@ -185,7 +192,7 @@ $(OUT_ROM): $(MAIN_OBJ) $(V6_OBJ) $(ASSET_OBJS)
 	    $(foreach o,$(ASSET_OBJS),"$(o)") \
 	    -Wl,-Map,"$(OUT_DIR)/$(PROJECT_NAME).map" \
 	    -Wl,--v6clang-constants-map,"$(OUT_DIR)/$(PROJECT_NAME).constants.map" \
-	    -o "$(OUT_ROM)"
+	    -o "$(OUT_ROM)" -g
 	@echo Linking output to: $(OUT_ROM)
 
 ## run: build the ROM and launch it in the emulator.

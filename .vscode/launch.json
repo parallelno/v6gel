@@ -5,7 +5,7 @@
             "type": "v6",
             "request": "launch",
             "name": "Debug sample",
-            "preLaunchTask": "make 11_sprite_frame_onscr2"
+            "preLaunchTask": "make 08_sprite_anim"
         }
     ]
 }

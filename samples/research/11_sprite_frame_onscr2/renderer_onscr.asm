@@ -30,8 +30,8 @@ init_render:
 
 
 .func
-; renders sprites to the back buffer, then copies them to the screen
-; update_render_onscr total cc must be < than update_render_offscr (83128 cc)
+; this func must beat the off-screen approach that renders sprites to the back buffer,
+; then copies them to the screen taking ~83128 cc
 ; stats:
 ; draw 16x15 sprite take 24 CRT lines or 4664 cc
 ; erase 16x15 sprite take 17 CRT lines or 3244 cc
@@ -89,6 +89,7 @@ swap_bands:
 ; v1. 12528 cc
 ; v2. 12572 cc
 ; v3. 12932 cc
+; v3. 10524 cc (diff data)
 update_bands:
             ; init the loop
             A_TO_ZERO(0)
@@ -461,9 +462,9 @@ beam_overlaps:
 /*******************************************************************************/
 
 skip_band:
-            lda next_beam
+            lda skipped_bands
             inr a
-            sta next_beam
+            sta skipped_bands
             jmp next_beam_real
 /*******************************************************************************/
 
