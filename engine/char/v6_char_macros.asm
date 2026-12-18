@@ -1,41 +1,41 @@
 ; Inserts a char runtime data at the beginning of
 ; the char runtime data list
 ; in:
-; hl - ptr to char_update_ptr + 1
+; hl - ptr to char.update_ptr + 1
 ; out:
-; hl - points to char_data_next_ptr
+; hl - points to char.next_ptr
 ; uses:
 ; de, hl
 ; 18*4 cc
 .macro CHAR_DATA_INSERT_AT_HEAD()
-			HL_ADVANCE(char_update_ptr + 1, char_data_next_ptr + 1, BY_DE)
+			HL_ADVANCE(char.update_ptr + 1, char.next_ptr + 1, BY_DE)
 
-			; read the char_data_next_ptr from the actor_data_head_ptr
+			; read the char.next_ptr from the actor_data_head_ptr
 			xchg
 			lhld actor_data_head_ptr
 
 			; store addr from the actor_data_head_ptr
-			; into char_data_next_ptr
+			; into char.next_ptr
 			xchg
-			; de - points to the char_data_next_ptr of the previosly first char data
+			; de - points to the char.next_ptr of the previosly first char data
 			mov m, d
-			HL_ADVANCE(char_data_next_ptr + 1, char_data_next_ptr)
+			HL_ADVANCE(char.next_ptr + 1, char.next_ptr)
 			mov m, e
-			; de - points to the char_data_next_ptr of the previosly first char data
-			; hl - points to char_data_next_ptr
+			; de - points to the char.next_ptr of the previosly first char data
+			; hl - points to char.next_ptr
 
-			; store char_data_next_ptr to the actor_data_head_ptr
+			; store char.next_ptr to the actor_data_head_ptr
 			shld actor_data_head_ptr
 .endmacro
 
 
 ; Deletes a char runtime data from the char runtime data list
 ; in:
-; hl - ptr to char_update_ptr + 1
+; hl - ptr to char.update_ptr + 1
 ; uses:
 ; a, bc, de, hl
 .macro CHAR_DATA_REMOVE()
-			HL_ADVANCE(char_update_ptr + 1, char_data_next_ptr, BY_BC)
+			HL_ADVANCE(char.update_ptr + 1, char.next_ptr, BY_BC)
 
 			; current element = head
 			lxi d, actor_data_head_ptr
@@ -69,7 +69,7 @@
 			; hl - previous element + 1
 			dcx h
 			; hl - previous element
-			; de - char_data_next_ptr of element we want to delete
+			; de - char.next_ptr of element we want to delete
 
 			; make the previous element point to
 			; the next element of the element we want to delete

@@ -46,7 +46,7 @@ room_tiledata_erase:
 ; input:
 ; b - tiledata
 ; c - tile_idx in the room_tiledata array.
-; a - char_id
+; a - char.id
 ; out:
 ; a - tiledata that will be saved back into room_tiledata
 room_tiledata_char_spawn:

@@ -4,7 +4,7 @@
 ; a - ROOM_WIDTH * TILE_WIDTH - TILE_WIDTH - actor_collision_w
 ; c - ROOM_HEIGHT * TILE_HEIGHT - TILE_HEIGHT - actor_collision_h
 ; de - (actor_collision_w-1)<<8 | actor_collision_h-1
-; hl - ptr to actor_status_timer
+; hl - ptr to actor.status_timer
 ; TODO: ~850+ cc. optimize. Think of checking the collision roughly first.
 
 actor_move_check_tile_collision:
@@ -14,7 +14,7 @@ actor_move_check_tile_collision:
 			xchg
 			shld actor_move_check_tile_collision_xy + 1
 
-			HL_ADVANCE(actor_status_timer, actor_speed_y + 1, BY_HL_FROM_DE)
+			HL_ADVANCE(actor.status_timer, actor.speed_y + 1, BY_HL_FROM_DE)
 			mov d, m
 			dcx h
 			mov e, m
@@ -42,7 +42,7 @@ actor_move_check_tile_collision:
 			mov m, a
 			mov e, a
 
-			HL_ADVANCE(actor_pos_y + 1, actor_pos_x)
+			HL_ADVANCE(actor.pos_y + 1, actor.pos_x)
 			mov a, m
 			sta @old_pos_x_l + 1
 			add c
@@ -74,10 +74,10 @@ actor_move_check_tile_collision:
 			.byte pos_y_h
 			.byte speed_y_h
 			.byte pos_y_l
-			actor_speed_y_l:
+			actor.speed_y_l:
 			.byte speed_y_l
 
-			HL_ADVANCE(actor_???, actor_speed_y_l, BY_BC)
+			HL_ADVANCE(actor_???, actor.speed_y_l, BY_BC)
 			; new_pos_y = pos_y + speed_y
 			mov a, m
 			dcx h
@@ -91,7 +91,7 @@ actor_move_check_tile_collision:
 			sta @new_pos_y_h + 1
 			mov e, a ; new_pos_y_h
 
-			HL_ADVANCE(actor_speed_y_h, actor_speed_x_l, BY_BC)
+			HL_ADVANCE(actor.speed_y_h, actor.speed_x_l, BY_BC)
 			; new_pos_x = pos_x + speed_x
 			mov a, m
 			inx h
@@ -107,7 +107,7 @@ actor_move_check_tile_collision:
 			push h
 			; de - new pos_xy
 			; a - new pos_x_h
-			; hl - ptr to actor_pos_x_h
+			; hl - ptr to actor.pos_x_h
 			; cc = 256
 
 			; store a new pos_x

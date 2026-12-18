@@ -1,6 +1,6 @@
 ; checks the actor's position aginst the room boundary and the collidable tiles.
 ; in:
-; hl ptr to actor_status_timer
+; hl ptr to actor.status_timer
 ; out:
 ; if no collision: CY=0, hl points to actor pos_y + 1
 ; if a collision: CY=1, hl points to actor pos_x

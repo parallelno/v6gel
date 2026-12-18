@@ -2,16 +2,16 @@
 ; pos_xy += speed_xy
 
 ; in:
-; hl - ptr to actor_status_timer
+; hl - ptr to actor.status_timer
 ; out:
-; hl - ptr to actor_pos_x + 1
+; hl - ptr to actor.pos_x + 1
 ; rev 1 268cc
 ; rev 2 212cc (20.9% faster!)
 ; rev 3 204cc (23.9% faster!)
 ; rev 4 192cc (28.4% faster!)
 ; 27 bytes
 actor_move:
-			HL_ADVANCE(actor_status_timer, actor_speed_y + 1, BY_BC)
+			HL_ADVANCE(actor.status_timer, actor.speed_y + 1, BY_BC)
 			mov d, m
 			dcx h
 			mov a, m
@@ -35,7 +35,7 @@ actor_move:
 			adc d
 			mov m, a
 
-			HL_ADVANCE(actor_pos_y + 1, actor_pos_x)
+			HL_ADVANCE(actor.pos_y + 1, actor.pos_x)
 			mov a, m
 			add c
 			mov m, a
@@ -61,7 +61,7 @@ actor_move:
 		; actor_speed_y_l:
 			; .byte speed_y_l
 
-			HL_ADVANCE(actor_status_timer, actor_speed_x_l, BY_BC) ; 24 cc
+			HL_ADVANCE(actor.status_timer, actor.speed_x_l, BY_BC) ; 24 cc
 			; new_pos_x = pos_x + speed_x
 			mov a, m
 			inx h
@@ -76,7 +76,7 @@ actor_move:
 			; a - new pos_x_h
 			mov m, a ; store new pos_x_h
 
-			HL_ADVANCE(actor_pos_x_h, actor_speed_y_l, BY_BC) ; 24 cc
+			HL_ADVANCE(actor.pos_x_h, actor.speed_y_l, BY_BC) ; 24 cc
 			; new_pos_y = pos_y + speed_y
 			mov a, m
 			dcx h
@@ -96,12 +96,12 @@ actor_move:
 
 /*
 			; slightly new layout, much faster!
-			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor_speed_x
-			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor_speed_y
-			; hero_pos_x:	.storage WORD_LEN ; = hero_runtime_data + actor_pos_x
-			; hero_pos_y:	.storage WORD_LEN ; = hero_runtime_data + actor_pos_y
+			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
+			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
+			; hero.pos_x:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_x
+			; hero.pos_y:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_y
 
-			HL_ADVANCE(actor_status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
 			; read speed x
 			mov a, m
 			inx h
@@ -135,7 +135,7 @@ actor_move:
 /*
 			; TODO: same layout, slightly faster! different OUT!
 			; read speed_y
-			HL_ADVANCE(actor_status_timer, hero_speed_y+1, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, hero_speed_y+1, BY_BC) ; 6*4=24cc
 			mov d, m
 			dcx h
 			mov e, m
@@ -145,7 +145,7 @@ actor_move:
 			dcx h
 			mov a, m
 			; pos_x += speed_x
-			HL_ADVANCE(actor_speed_x, hero_pos_x, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.speed_x, hero.pos_x, BY_BC) ; 6*4=24cc
 			add m
 			mov m, a ; store pos_x_l
 			inx h
@@ -168,13 +168,13 @@ actor_move:
 /*
 			; slightly new layout, faster!
 			; hero_pos_x_h and hero_pos_y_h are placed next to each other for faster access.
-			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor_speed_x
-			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor_speed_y
-			; hero_pos_x:   .storage WORD_LEN ;
+			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
+			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
+			; hero.pos_x:   .storage WORD_LEN ;
 			; hero_pos_y_h: .storage BYTE_LEN ;
 			; hero_pos_y_l: .storage BYTE_LEN ;
 
-			HL_ADVANCE(actor_status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
 			; read speed x
 			mov a, m
 			inx h
@@ -206,7 +206,7 @@ actor_move:
 */
 
 /*
-			HL_ADVANCE(actor_status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
 			lhld speed_x
 			xchg
 			lhld pos_x
@@ -226,7 +226,7 @@ actor_move:
 			hero_pos_x_l:
 			hero_pos_y_h:
 			hero_pos_y_l:
-			hero_speed_y:				     .storage WORD_LEN ; = hero_runtime_data + actor_speed_y
+			hero_speed_y:				     .storage WORD_LEN ; = hero_runtime_data + actor.speed_y
 			hero_speed_x:				     .storage WORD_LEN ; = hero_runtime_data + actor_speed_x
 
 			; store SP
@@ -235,7 +235,7 @@ actor_move:
 			dad sp
 			shls @restore_sp + 1
 
-			HL_ADVANCE(actor_status_timer, hero_speed_y, BY_HL_FROM_DE) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_HL_FROM_DE) ; 6*4=24cc
 			; set SP to hero_speed_y
 			sphl
 			; advance SP to hero_y_l
@@ -273,7 +273,7 @@ actor_move:
 ; a - ROOM_WIDTH * TILE_WIDTH - TILE_WIDTH - actor_collision_w
 ; c - ROOM_HEIGHT * TILE_HEIGHT - TILE_HEIGHT - actor_collision_h
 ; de - (actor_collision_w-1)<<8 | actor_collision_h-1
-; hl - ptr to actor_status_timer
+; hl - ptr to actor.status_timer
 ; out:
 ; no_collision: Z=1, hl points to pos_y + 1
 ; collided: CY=1, hl points to pos_x
@@ -284,7 +284,7 @@ actor_check_tile_collision:
 			xchg
 			shld actor_update_movement_check_tile_collision_xy + 1
 
-			HL_ADVANCE(actor_status_timer, actor_speed_y + 1, BY_HL_FROM_DE)
+			HL_ADVANCE(actor.status_timer, actor.speed_y + 1, BY_HL_FROM_DE)
 			mov d, m
 			dcx h
 			mov e, m
@@ -312,7 +312,7 @@ actor_check_tile_collision:
 			mov m, a
 			mov e, a
 
-			HL_ADVANCE(actor_pos_y + 1, actor_pos_x)
+			HL_ADVANCE(actor.pos_y + 1, actor.pos_x)
 			mov a, m
 			sta @old_pos_x_l + 1
 			add c

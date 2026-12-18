@@ -5,7 +5,7 @@
 ; mark all actors killed to let
 ; them wipe out from the screen
 ; in:
-; hl - actor_update_ptr + 1 or overlay_update_ptr + 1
+; hl - actor.update_ptr + 1 or overlay_update_ptr + 1
 ; bc - runtime_data_len
 ; ex.
 ; KILL_ALL_CHARS()
@@ -24,8 +24,8 @@ actor_kill_all:
 			jmp @loop
 
 .macro KILL_ALL_CHARS()
-			lxi h, char_update_ptr + 1
-			lxi b, CHAR_RUNTIME_DATA_LEN
+			lxi h, char.update_ptr + 1
+			lxi b, char.size
 			call actor_kill_all
 .endmacro
 .macro KILL_ALL_OVERLAYS()
@@ -40,14 +40,14 @@ actor_kill_all:
 ; use:
 ; de, bc, hl
 ; out:
-; hl points to actor_anim_ptr
+; hl points to actor.anim_ptr
 ; C flag = 1 means the animation reached the last frame
 actor_anim_update:
 			; update actor_anim_timer
 			add m
 			mov m, a
-			; advance hl to actor_anim_ptr
-			inx h ; to make hl point to actor_anim_ptr when it returns
+			; advance hl to actor.anim_ptr
+			inx h ; to make hl point to actor.anim_ptr when it returns
 			rnc
 			; read the ptr to a current frame
 			mov e, m
@@ -63,8 +63,8 @@ actor_anim_update:
 			dad b
 			xchg
 			; de - the next frame ptr
-			; hl points to actor_anim_ptr + 1
-			; store de into the actor_anim_ptr
+			; hl points to actor.anim_ptr + 1
+			; store de into the actor.anim_ptr
 			mov m, d
 			dcx h
 			mov m, e
@@ -72,7 +72,7 @@ actor_anim_update:
 
 ; look up an empty spot in the actor (char, overlay, back, fx) runtime data
 ; in:
-; hl - ptr to actor_runtime_data + 1, ex char_update_ptr + 1
+; hl - ptr to actor_runtime_data + 1, ex char.update_ptr + 1
 ; e - RUNTIME_DATA_LEN
 ; return:
 ; hl - a ptr to an empty actor runtime_data + 1
@@ -117,11 +117,11 @@ actor_get_empty_data_ptr:
 
 ; calls a provided func for each actor with a status ACTOR_RUNTIME_DATA_ALIVE
 ; a ptr of a provided func has to be stored in the runtime data
-; an invoked func will get DE pointing to a func ptr in the runtime data (char_update_ptr or overlay_draw_ptr, etc)
+; an invoked func will get DE pointing to a func ptr in the runtime data (char.update_ptr or overlay_draw_ptr, etc)
 ; ex. ACTORS_INVOKE_IF_ALIVE(overlay_update_ptr, overlay_update_ptr, OVERLAY_RUNTIME_DATA_LEN, true)
 ; in:
-; a - an offset from actor_update_ptr to func_ptr
-; de - actor_update_ptr + 1
+; a - an offset from actor.update_ptr to func_ptr
+; de - actor.update_ptr + 1
 ; hl - runtime data len
 ; use:
 ; hl, de, a
@@ -174,11 +174,11 @@ actors_invoke_if_alive:
 			jmp @loop
 
 ; calls any provided func for each actor with a status ACTOR_RUNTIME_DATA_ALIVE or ACTOR_RUNTIME_DATA_DESTR
-; a called func will get HL pointing to a char_update_ptr + 1 in the runtime data, and A holding an actor status
-; ex. ACTORS_CALL_IF_ALIVE(char_copy_to_scr, char_update_ptr, CHAR_RUNTIME_DATA_LEN, true)
+; a called func will get HL pointing to a char.update_ptr + 1 in the runtime data, and A holding an actor status
+; ex. ACTORS_CALL_IF_ALIVE(char_copy_to_scr, char.update_ptr, char.size, true)
 ; in:
 ; hl - a func addr
-; de - actor_update_ptr + 1
+; de - actor.update_ptr + 1
 ; a - runtime data len
 ; use:
 ; de, a
@@ -216,20 +216,20 @@ actors_call_if_alive:
 			jmp @loop
 
 ; erase a sprite or restore the background behind a sprite
-; requires (overlay_status - overlay_erase_scr_addr) == (char_status - char_erase_scr_addr)
-; requires (overlay_erase_scr_addr + 1 - overlay_erase_wh) == (char_erase_scr_addr + 1 - char_erase_wh)
+; requires (overlay_status - overlay_erase_scr_addr) == (char.status - char.erase_scr_addr)
+; requires (overlay_erase_scr_addr + 1 - overlay_erase_wh) == (char.erase_scr_addr + 1 - char.erase_wh)
 ; in:
-; hl - ptr to actor_update_ptr + 1
-; de - LXI_D_TO_DIFF(actor_update_ptr + 1, actor_status)
+; hl - ptr to actor.update_ptr + 1
+; de - LXI_D_TO_DIFF(actor.update_ptr + 1, actor.status)
 ; a - ACTOR_RUNTIME_DATA_* status
 actor_erase:
 			; if an actor is destroyed mark its data as empty
 			cpi ACTOR_RUNTIME_DATA_DESTR
 			jz @set_empty
 
-			; hl - ptr to actor_update_ptr + 1
-			; de - LXI_D_TO_DIFF(actor_update_ptr + 1, actor_status)
-			; advance to actor_status
+			; hl - ptr to actor.update_ptr + 1
+			; de - LXI_D_TO_DIFF(actor.update_ptr + 1, actor.status)
+			; advance to actor.status
 			dad d
 
 			; if it is invisible, return
@@ -237,19 +237,19 @@ actor_erase:
 			ani ACTOR_STATUS_BIT_INVIS
 			rnz
 
-			; advance to actor_erase_scr_addr
-			HL_ADVANCE(actor_status, actor_erase_scr_addr, BY_DE)
+			; advance to actor.erase_scr_addr
+			HL_ADVANCE(actor.status, actor.erase_scr_addr, BY_DE)
 			mov e, m
 			inx h
 			mov d, m
 
-			HL_ADVANCE(actor_erase_scr_addr + 1, actor_erase_wh)
+			HL_ADVANCE(actor.erase_scr_addr + 1, actor.erase_wh)
 			mov a, m
 			inx h
 			mov h, m
 			mov l, a
-			; hl - actor_erase_wh
-			; de - actor_erase_scr_addr
+			; hl - actor.erase_wh
+			; de - actor.erase_scr_addr
 
 .if V6_ROOMS
 			; check if it needs to restore the background
@@ -264,43 +264,43 @@ actor_erase:
 			CALL_RAM_DISK_FUNC(sprite_erase, RAM_DISK_S_BACKBUFF | RAM_DISK_M_8F)
 			ret
 @set_empty:
-			; hl - ptr to actor_update_ptr + 1
+			; hl - ptr to actor.update_ptr + 1
 			ACTOR_EMPTY()
 			ret
 
 
 ; copy sprites from a backbuffer to a scr
-; requires (overlay_status - overlay_erase_scr_addr) == (char_status - char_erase_scr_addr)
+; requires (overlay_status - overlay_erase_scr_addr) == (char.status - char.erase_scr_addr)
 ; in:
-; hl - ptr to actor_status
+; hl - ptr to actor.status
 actor_copy_to_scr:
 			; if it is invisible, return
 			mov a, m
 			ani ACTOR_STATUS_BIT_INVIS
 			rnz
 
-			; advance to actor_erase_scr_addr
-			HL_ADVANCE(actor_status, actor_erase_scr_addr, BY_BC)
-			; read actor_erase_scr_addr
+			; advance to actor.erase_scr_addr
+			HL_ADVANCE(actor.status, actor.erase_scr_addr, BY_BC)
+			; read actor.erase_scr_addr
 			mov c, m
 			inx h
 			mov b, m
 			inx h
-			; read actor_erase_scr_addr_old
+			; read actor.erase_scr_addr_old
 			mov e, m
 			inx h
 			mov d, m
-			; store actor_erase_scr_addr temp
+			; store actor.erase_scr_addr temp
 			xchg
 			shld @old_top_right_corner + 1
 			xchg
-			; store actor_erase_scr_addr to actor_erase_scr_addr_old
+			; store actor.erase_scr_addr to actor.erase_scr_addr_old
 			mov m, b
 			dcx h
 			mov m, c
-			; bc - actor_erase_scr_addr
-			; de - actor_erase_scr_addr_old
-			; hl - ptr to actor_erase_scr_addr_old
+			; bc - actor.erase_scr_addr
+			; de - actor.erase_scr_addr_old
+			; hl - ptr to actor.erase_scr_addr_old
 			; get min(b, d), min(c, e)
 			mov a, d
 			cmp b
@@ -314,12 +314,12 @@ actor_copy_to_scr:
 @keep_old_y:
 			; tmp store a scr addr to copy
 			push d
-			; bc - actor_erase_scr_addr
-			; calc top-right corner addr (actor_erase_scr_addr + actor_erase_wh)
+			; bc - actor.erase_scr_addr
+			; calc top-right corner addr (actor.erase_scr_addr + actor.erase_wh)
 			INX_H(2)
 			mov d, b
 			mov e, c
-			; bc - actor_erase_wh
+			; bc - actor.erase_wh
 			mov c, m
 			inx h
 			mov b, m
@@ -327,8 +327,8 @@ actor_copy_to_scr:
 			xchg
 			dad b
 			xchg
-			; bc - actor_erase_wh_old
-			; store actor_erase_wh to actor_erase_wh_old
+			; bc - actor.erase_wh_old
+			; store actor.erase_wh to actor.erase_wh_old
 			mov a, m
 			mov m, c
 			mov c, a
@@ -336,12 +336,12 @@ actor_copy_to_scr:
 			mov a, m
 			mov m, b
 			mov b, a
-			; calc old top-right corner addr (actor_erase_scr_addr_old + actor_erase_wh_old)
+			; calc old top-right corner addr (actor.erase_scr_addr_old + actor.erase_wh_old)
 @old_top_right_corner:
 			lxi h, TEMP_WORD
 			dad b
-			; hl - actor_erase_scr_addr_old + actor_erase_wh_old
-			; de - actor_erase_scr_addr + actor_erase_wh
+			; hl - actor.erase_scr_addr_old + actor.erase_wh_old
+			; de - actor.erase_scr_addr + actor.erase_wh
 			; get max(h, d), max(l, e)
 			mov a, h
 			cmp d
@@ -367,22 +367,22 @@ actor_copy_to_scr:
 
 ; check a hero-to-actor distance
 ; in:
-; hl - ptr to actor_pos_x + 1
+; hl - ptr to actor.pos_x + 1
 ; c - distance
 ; out:
-; hl - ptr to actor_pos_x + 1
+; hl - ptr to actor.pos_x + 1
 ; c flag is 0 if it's too far
 actor_to_hero_distance:
-			lda hero_pos_x + 1
+			lda hero.pos_x + 1
 			sub m
 			jnc @check_pos_x_diff
 			cma
 @check_pos_x_diff:
 			cmp c
 			rnc ; return if a pos_x diff too big
-			; advance hl to actor_pos_y + 1
+			; advance hl to actor.pos_y + 1
 			INX_H(2)
-			lda hero_pos_y + 1
+			lda hero.pos_y + 1
 			sub m
 			jnc @check_pos_y_diff
 			cma

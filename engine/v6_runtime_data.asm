@@ -221,26 +221,23 @@ room_teleports_data:
 ; NOTE:
 ; - A list of structs, one per char instance.
 ; - Accessed by the custom update and actor draw routines.
-; - The char_update_ptr + 1 also serves as an Actor Runtime Status Code
+; - The char.update_ptr + 1 also serves as an Actor Runtime Status Code
 ;     (see actor_consts.asm).
-; - CHAR_RUNTIME_DATA_LEN < $100.
+; - char.size < $100.
 ; - Max active chars per room including dying but not dead: CHARS_MAX
-; - The structure from char_update_ptr to char_data_next_ptr must match the
+; - The structure from char.update_ptr to char.next_ptr must match the
 ;     hero's runtime data structure for compatibility with shared functions.
-; - The structure from char_update_ptr to char_speed_y must match the
+; - The structure from char.update_ptr to char_speed_y must match the
 ;     overlay's runtime data structure for compatibility with shared functions.
 
 CHARS_MAX = 15
 
 ; Base address for all char runtime data
-chars_runtime_data:
+chars_runtime_data: char[CHARS_MAX]
 
-chars_runtime_data_end_marker:	= chars_runtime_data + CHAR_RUNTIME_DATA_LEN * CHARS_MAX	; .word ACTOR_RUNTIME_DATA_END << 8
-chars_runtime_data_end:			= chars_runtime_data_end_marker + ADDR_LEN
-; Pure constant form: a .storage count must not depend on pack label addresses.
-CHARS_RUNTIME_DATA_LEN			= CHAR_RUNTIME_DATA_LEN * CHARS_MAX + ADDR_LEN
-
-.storage CHARS_RUNTIME_DATA_LEN ; reserve space for all char runtime data
+chars_runtime_data_end_marker:	.reserve ADDR_LEN ; ACTOR_RUNTIME_DATA_END << 8
+; TODO validate this comment -> ; Pure constant form: a .storage count must not depend on pack label addresses.
+CHARS_RUNTIME_DATA_LEN			= char.size * CHARS_MAX + ADDR_LEN
 .endpack
 .endif
 
@@ -284,39 +281,25 @@ ROOMS_SPAWN_RATE_LEN = ROOMS_MAX
 ; Contains all runtime state for the hero actor.
 ; NOTE:
 ; - Accessed by the custom update and actor draw routines.
-; - The structure from hero_update_ptr to hero_data_next_ptr must match the
+; - The structure from hero_update_ptr to hero.next_ptr must match the
 ;     char's runtime data structure for compatibility with shared functions.
 ; - The hero_update_ptr + 1 also serves as an Actor Runtime Status Code
 ;     (see actor_consts.asm).
 
-; Base address for hero runtime data
-hero_runtime_data:
 ; A struct of the hero runtime data.
-hero_update_ptr:			   .storage ADDR_LEN ; = hero_runtime_data + actor_update_ptr
-hero_draw_ptr:				   .storage ADDR_LEN ; = hero_runtime_data + actor_draw_ptr
-hero_status:				     .storage BYTE_LEN ; = hero_runtime_data + actor_status
-hero_status_timer:			 .storage BYTE_LEN ; = hero_runtime_data + actor_status_timer
-hero_anim_timer:			   .storage BYTE_LEN ; = hero_runtime_data + actor_anim_timer
-hero_anim_ptr:				   .storage ADDR_LEN ; = hero_runtime_data + actor_anim_ptr
-hero_erase_scr_addr:		 .storage ADDR_LEN ; = hero_runtime_data + actor_erase_scr_addr
-hero_erase_scr_addr_old: .storage ADDR_LEN ; = hero_runtime_data + actor_erase_scr_addr_old
-hero_erase_wh:				   .storage WORD_LEN ; = hero_runtime_data + actor_erase_wh
-hero_erase_wh_old:			 .storage WORD_LEN ; = hero_runtime_data + actor_erase_wh_old
-hero_pos_x:					     .storage WORD_LEN ; = hero_runtime_data + actor_pos_x
-hero_pos_y:					     .storage WORD_LEN ; = hero_runtime_data + actor_pos_y
-hero_speed_x:				     .storage WORD_LEN ; = hero_runtime_data + actor_speed_x
-hero_speed_y:				     .storage WORD_LEN ; = hero_runtime_data + actor_speed_y
-hero_data_next_ptr:			 .storage ADDR_LEN ; = hero_runtime_data + 25 ; .word ; points to the next actor in the actor_data_head_ptr list for sorting
-hero_impacted_ptr:			 .storage ADDR_LEN ; = hero_runtime_data + 27 ; .word ; called by a char, npc, overlay, etc. to affect the hero
-hero_dir:					       .storage BYTE_LEN ; = hero_runtime_data + 29 ; .byte ; direction flag:
+.struct hero(actor)
+	next_ptr:	  word ; points to the next actor in the actor_data_head_ptr list for sorting
+	impacted_ptr: word ; called by a char, npc, overlay, etc. to affect the hero
+	dir:		   byte ; direction flag:
 ; format: %0000_0VDHD,
 ;	V - vertical movement (0 - disabled, 1 - enabled)
 ;	H - horizontal movement (0 - disabled, 1 - enabled)
 ;	D - direction (0 - left/down, 1 - right/up)
-hero_type:					      .storage BYTE_LEN ; = hero_runtime_data + 30 ; .byte ; actor type (e.g. CHAR_TYPE_ALLY)
-hero_runtime_data_end:
+	type:		  byte ; actor type (e.g. CHAR_TYPE_ALLY)
+.endstruct
 
-HERO_RUNTIME_DATA_LEN = hero_runtime_data_end - hero_runtime_data
+; Base address for hero runtime data
+hero_runtime_data: hero
 .endpack
 
 .pack
@@ -325,8 +308,8 @@ HERO_RUNTIME_DATA_LEN = hero_runtime_data_end - hero_runtime_data
 ;===============================================================================
 ; - The list links the hero and non-dead chars runtime data together.
 ; - It's a singly-linked list with the head pointer actor_data_head_ptr.
-; - The head points to the first actor runtime data (`hero_data_next_ptr` or
-;     `char_data_next_ptr`), then the next, etc, ending with NULL.
+; - The head points to the first actor runtime data (`hero.next_ptr` or
+;     `char.next_ptr`), then the next, etc, ending with NULL.
 ; - Used to sort actors by Y position for correct rendering order.
 ; - One bubble sorting iteration per update.
 ; - The list is updated when chars are spawned or destroyed.

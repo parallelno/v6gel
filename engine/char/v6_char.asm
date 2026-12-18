@@ -28,20 +28,20 @@ chars_init:
 			mvi a, ACTOR_RUNTIME_DATA_END
 			sta chars_runtime_data_end_marker + 1
 			; erase runtime_data
-			ACTOR_ERASE_RUNTIME_DATA(char_update_ptr)
+			ACTOR_ERASE_RUNTIME_DATA(char.update_ptr)
 
 			; init runtime_data list
-			lxi h, hero_data_next_ptr
+			lxi h, hero.next_ptr
 			shld actor_data_head_ptr
 			lxi h, NULL
-			shld hero_data_next_ptr
+			shld hero.next_ptr
 			ret
 
 
 ; char initialization
 ; in:
 ; c - tile_idx in the room_tiledata array.
-; a - char_id * 4
+; a - char.id * 4
 ; b - spawn_rate_check
 ;		1 - yes
 ;		0 - no
@@ -50,7 +50,7 @@ chars_init:
 ; rev1: 1416 cc (spawn_rate_check = True + macro)
 ; rev2: 1348 cc (spawn_rate_check = True + macro, ROOM_SPAWN_RATE_CHECK optimized )
 char_init:
-			RRC_(2) ; to get char_id
+			RRC_(2) ; to get char.id
 			sta @char_id + 1
 
 			shld @char_data_ptr + 1
@@ -68,64 +68,64 @@ char_init:
 			ROOM_SPAWN_RATE_CHECK(rooms_spawn_rate, @exit)
 @no_spawn_rate_check:
 .endif
-			lxi h, char_update_ptr + 1
-			mvi e, CHAR_RUNTIME_DATA_LEN
+			lxi h, char.update_ptr + 1
+			mvi e, char.size
 			call actor_get_empty_data_ptr
-			; hl - ptr to char_update_ptr + 1
+			; hl - ptr to char.update_ptr + 1
 			jnz @exit ; return when it's too many objects
 
 
 			CHAR_DATA_INSERT_AT_HEAD()
-			; hl - points to char_data_next_ptr
+			; hl - points to char.next_ptr
 
 @char_data_ptr:
 			lxi sp, TEMP_ADDR
 
 			pop b
 			; BC - CHAR_IMPACTED_PTR
-			HL_ADVANCE(char_data_next_ptr, char_impacted_ptr)
+			HL_ADVANCE(char.next_ptr, char.impacted_ptr)
 			mov m, c
-			HL_ADVANCE(char_impacted_ptr, char_impacted_ptr + 1)
+			HL_ADVANCE(char.impacted_ptr, char.impacted_ptr + 1)
 			mov m, b
 
-			HL_ADVANCE(char_impacted_ptr + 1, char_id)
+			HL_ADVANCE(char.impacted_ptr + 1, char.id)
 @char_id:	mvi m, TEMP_BYTE
 
 			pop b
 			; B - CHAR_TYPE
-			HL_ADVANCE(char_id, char_type)
+			HL_ADVANCE(char.id, char.type)
 			mov m, b
 
 			pop b
 			; C - CHAR_HEALTH
-			HL_ADVANCE(char_type, char_health)
+			HL_ADVANCE(char.type, char.health)
 			mov m, c
 			mov a, b
 			; A - CHAR_STATUS
 
 			pop b
 			; BC - CHAR_UPDATE_PTR
-			HL_ADVANCE(char_health, char_update_ptr, BY_DE)
+			HL_ADVANCE(char.health, char.update_ptr, BY_DE)
 			mov m, c
-			HL_ADVANCE(char_update_ptr, char_update_ptr + 1)
+			HL_ADVANCE(char.update_ptr, char.update_ptr + 1)
 			mov m, b
 
 			pop b
 			; BC - CHAR_DRAW_PTR
-			HL_ADVANCE(char_update_ptr + 1, char_draw_ptr)
+			HL_ADVANCE(char.update_ptr + 1, char.draw_ptr)
 			mov m, c
-			HL_ADVANCE(char_draw_ptr, char_draw_ptr + 1)
+			HL_ADVANCE(char.draw_ptr, char.draw_ptr + 1)
 			mov m, b
 
 			; A - CHAR_STATUS
-			HL_ADVANCE(char_draw_ptr + 1, char_status)
+			HL_ADVANCE(char.draw_ptr + 1, char.status)
 			mov m, a
 
 			pop b
 			; BC - CHAR_ANIM_PTR
-			HL_ADVANCE(char_status, char_anim_ptr)
+			HL_ADVANCE(char.status, char.anim_ptr)
 			mov m, c
-			HL_ADVANCE(char_anim_ptr, char_anim_ptr + 1)
+			HL_ADVANCE(char.anim_ptr, char.anim_ptr + 1)
 			mov m, b
 
 @restore_sp:
@@ -153,42 +153,42 @@ char_init:
 			; a = pos_y
 			; d = 0 or SPRITE_W_PACKED_MIN
 			; e = SPRITE_H_MIN
-			; hl - ptr to char_anim_ptr + 1
+			; hl - ptr to char.anim_ptr + 1
 
 			; CHAR_ERASE_SCCR_ADDR
-			HL_ADVANCE(char_anim_ptr + 1, char_erase_scr_addr)
+			HL_ADVANCE(char.anim_ptr + 1, char.erase_scr_addr)
 			mov m, a
-			HL_ADVANCE(char_erase_scr_addr, char_erase_scr_addr + 1)
+			HL_ADVANCE(char.erase_scr_addr, char.erase_scr_addr + 1)
 			mov m, b
 
 			; CHAR_ERASE_SCCR_ADDR_OLD
-			HL_ADVANCE(char_erase_scr_addr + 1, char_erase_scr_addr_old)
+			HL_ADVANCE(char.erase_scr_addr + 1, char.erase_scr_addr_old)
 			mov m, a
-			HL_ADVANCE(char_erase_scr_addr_old, char_erase_scr_addr_old + 1)
+			HL_ADVANCE(char.erase_scr_addr_old, char.erase_scr_addr_old + 1)
 			mov m, b
 
 			; CHAR_ERASE_WH
-			HL_ADVANCE(char_erase_scr_addr_old + 1, char_erase_wh)
+			HL_ADVANCE(char.erase_scr_addr_old + 1, char.erase_wh)
 			mov m, e
-			HL_ADVANCE(char_erase_wh, char_erase_wh + 1)
+			HL_ADVANCE(char.erase_wh, char.erase_wh + 1)
 			mov m, d
 
 			; CHAR_ERASE_WH_OLD
-			HL_ADVANCE(char_erase_wh + 1, char_erase_wh_old)
+			HL_ADVANCE(char.erase_wh + 1, char.erase_wh_old)
 			mov m, e
-			HL_ADVANCE(char_erase_wh_old, char_erase_wh_old + 1)
+			HL_ADVANCE(char.erase_wh_old, char.erase_wh_old + 1)
 			mov m, d
 
 			; CHAR_POS_X
-			HL_ADVANCE(char_erase_wh_old + 1, char_pos_x)
+			HL_ADVANCE(char.erase_wh_old + 1, char.pos_x)
 			mov m, d
-			HL_ADVANCE(char_pos_x, char_pos_x + 1)
+			HL_ADVANCE(char.pos_x, char.pos_x + 1)
 			mov m, c
 
 			; CHAR_POS_Y
-			HL_ADVANCE(char_pos_x + 1, char_pos_y)
+			HL_ADVANCE(char.pos_x + 1, char.pos_y)
 			mov m, d
-			HL_ADVANCE(char_pos_y, char_pos_y + 1)
+			HL_ADVANCE(char.pos_y, char.pos_y + 1)
 			mov m, a
 @restore_tile:
 .if V6_ROOMS
@@ -207,7 +207,7 @@ char_init:
 ; b - char type mask to look up. (CHAR_TYPE_ALLY | CHAR_TYPE_ENEMY) will check for both types
 ; out:
 ; no collision 	- (hl) >= ACTOR_RUNTIME_DATA_DESTR
-; collision 	- hl points to a collided char_update_ptr + 1, (hl) < ACTOR_RUNTIME_DATA_DESTR
+; collision 	- hl points to a collided char.update_ptr + 1, (hl) < ACTOR_RUNTIME_DATA_DESTR
 ; use:
 ; b
 ; TODO: update magic consts below:
@@ -224,7 +224,7 @@ chars_get_first_collided:
 			sta @collider_pos_y + 1
 			mov a, b
 			sta @char_type + 1
-			lxi h, char_update_ptr + 1
+			lxi h, char.update_ptr + 1
 
 @loop:
 			mov a, m
@@ -236,13 +236,13 @@ chars_get_first_collided:
 			ret
 @check_collision:
 			push h
-			HL_ADVANCE(char_update_ptr + 1, char_type, BY_BC)
+			HL_ADVANCE(char.update_ptr + 1, char.type, BY_BC)
 			mov a, m
 @char_type:
 			ani TEMP_BYTE
 			jz @no_collision
 
-			HL_ADVANCE(char_type, char_pos_x + 1, BY_BC)
+			HL_ADVANCE(char.type, char.pos_x + 1, BY_BC)
 			; horizontal check
 			mov c, m 	; char pos_x
 @collider_pos_x:
@@ -257,7 +257,7 @@ chars_get_first_collided:
 			cmp b
 			jc @no_collision
 			; vertical check
-			HL_ADVANCE(char_pos_x + 1, char_pos_y + 1)
+			HL_ADVANCE(char.pos_x + 1, char.pos_y + 1)
 			mov c, m ; char pos_y
 @collider_pos_y:
 			mvi a, TEMP_BYTE
@@ -277,12 +277,12 @@ chars_get_first_collided:
 @no_collision:
 			pop h
 @next_data:
-			lxi b, CHAR_RUNTIME_DATA_LEN
+			lxi b, char.size
 			dad b
 			jmp @loop
 
 chars_update:
-			ACTORS_INVOKE_IF_ALIVE(char_update_ptr, char_update_ptr, CHAR_RUNTIME_DATA_LEN, true)
+			ACTORS_INVOKE_IF_ALIVE(char.update_ptr, char.update_ptr, char.size, true)
 
 ; call draw func of every alive char and hero
 ; intro: 12cc
@@ -306,38 +306,38 @@ chars_draw:
 			lxi d, @return
 			push d
 
-			HL_ADVANCE(char_data_next_ptr, char_draw_ptr + 1, BY_HL_FROM_BC)
+			HL_ADVANCE(char.next_ptr, char.draw_ptr + 1, BY_HL_FROM_BC)
 			mov d, m
 			dcx h
 			mov e, m
 			xchg
-			; hl - addr of char_draw_ptr
-			; de - ptr to char_draw_ptr
+			; hl - addr of char.draw_ptr
+			; de - ptr to char.draw_ptr
 			pchl
 @return:
 			pop h ; current element = next element
 			jmp @loop
 
 chars_copy_to_scr:
-			ACTORS_CALL_IF_ALIVE(char_copy_to_scr, char_update_ptr, CHAR_RUNTIME_DATA_LEN, true)
+			ACTORS_CALL_IF_ALIVE(char_copy_to_scr, char.update_ptr, char.size, true)
 
 chars_erase:
-			ACTORS_CALL_IF_ALIVE(char_erase, char_update_ptr, CHAR_RUNTIME_DATA_LEN, true)
+			ACTORS_CALL_IF_ALIVE(char_erase, char.update_ptr, char.size, true)
 
 ; copy a sprite from a backbuffer to a scr
 ; in:
-; hl - ptr to char_update_ptr + 1
+; hl - ptr to char.update_ptr + 1
 char_copy_to_scr:
-			HL_ADVANCE(char_update_ptr + 1, char_status)
+			HL_ADVANCE(char.update_ptr + 1, char.status)
 			jmp actor_copy_to_scr
 
 ; erase a sprite or restore the background behind a sprite
 ; in:
-; hl - ptr to char_update_ptr + 1
+; hl - ptr to char.update_ptr + 1
 ; a - CHAR_RUNTIME_DATA_* status
 ; ~3480cc if it mostly restores a background
 char_erase:
-			LXI_D_TO_DIFF(char_update_ptr + 1, char_status)
+			LXI_D_TO_DIFF(char.update_ptr + 1, char.status)
 			jmp actor_erase
 
 ; a common routine to handle a char impacted by a hero weapon
@@ -345,7 +345,7 @@ char_erase:
 ; the char does, score adds, if the weapon is a snowflake,
 ; the char freeses.
 ; in:
-; de - ptr to char_impacted_ptr + 1
+; de - ptr to char.impacted_ptr + 1
 ; c - hero_weapon_id
 char_impacted:
 .if V6_HERO
@@ -358,10 +358,10 @@ char_impacted:
 			ROOM_SPAWN_RATE_UPDATE(rooms_spawn_rate, CHAR_SPAWN_RATE_DELTA, CHAR_SPAWN_RATE_MAX)
 .endif
 			; play a hit vfx
-			; de - ptr to char_impacted_ptr + 1
-			HL_ADVANCE(char_impacted_ptr + 1, char_pos_x + 1, BY_HL_FROM_DE)
+			; de - ptr to char.impacted_ptr + 1
+			HL_ADVANCE(char.impacted_ptr + 1, char.pos_x + 1, BY_HL_FROM_DE)
 			mov b, m
-			HL_ADVANCE(char_pos_x + 1, char_pos_y + 1)
+			HL_ADVANCE(char.pos_x + 1, char.pos_y + 1)
 .if V6_VFX
 			mov c, m
 			lxi d, vfx4_hit_anim
@@ -371,14 +371,14 @@ char_impacted:
 .endif
 
 			; decrease char's health
-			HL_ADVANCE(char_pos_y + 1, char_health, BY_DE)
+			HL_ADVANCE(char.pos_y + 1, char.health, BY_DE)
 			dcr m
 			rnz
 
 .if V6_ROOMS
 			; add score points
 			push h
-			HL_ADVANCE(char_health, char_id)
+			HL_ADVANCE(char.health, char.id)
 			mov e, m
 			mvi d, TILEDATA_FUNC_ID_CHARS
 			call game_score_add
@@ -386,15 +386,15 @@ char_impacted:
 			pop h
 .endif
 			; mark this char dead
-			HL_ADVANCE(char_health, char_update_ptr + 1, BY_DE)
+			HL_ADVANCE(char.health, char.update_ptr + 1, BY_DE)
 			jmp char_destroy
 
 @set_state_freeze:
 .if V6_HERO
-			; de - ptr to char_impacted_ptr + 1
-			HL_ADVANCE(char_impacted_ptr + 1, char_status, BY_HL_FROM_DE)
+			; de - ptr to char.impacted_ptr + 1
+			HL_ADVANCE(char.impacted_ptr + 1, char.status, BY_HL_FROM_DE)
 			mvi m,ACTOR_STATUS_FREEZE
-			HL_ADVANCE(char_status, char_status_timer)
+			HL_ADVANCE(char.status, char.status_timer)
 			mvi m, BUFF_FREEZE_TIME
 
 			; check if a hero uses a snowflake the first time
@@ -417,12 +417,12 @@ char_impacted:
 ; common freeze update func.
 ; it does nothing except counting down the status time
 ; in:
-; hl = char_status
+; hl = char.status
 char_update_freeze:
-			HL_ADVANCE(char_status, char_status_timer)
+			HL_ADVANCE(char.status, char.status_timer)
 			dcr m
 			rnz
-			HL_ADVANCE(char_status_timer, char_status)
+			HL_ADVANCE(char.status_timer, char.status)
 			dcx h
 			mvi m, ACTOR_STATUS_INIT
 			ret
@@ -430,14 +430,14 @@ char_update_freeze:
 ; marks the actor runtime data as destroyed,
 ; and removes it from the actors list
 ; in:
-; hl - ptr to char_update_ptr + 1
+; hl - ptr to char.update_ptr + 1
 char_destroy:
 			ACTOR_DESTROY()
 			; remove from the list
 			CHAR_DATA_REMOVE()
 			ret
 
-; sorts the chars list by char_pos_y
+; sorts the chars list by char.pos_y
 ; executes only one iteration of the bubble sort algorithm
 chars_sort_pos_y:
 			; get the current element
@@ -475,7 +475,7 @@ chars_sort_pos_y:
 			; hl - current element
 			; de - next element
 
-			LXI_B_TO_DIFF(char_data_next_ptr, char_pos_y + 1)
+			LXI_B_TO_DIFF(char.next_ptr, char.pos_y + 1)
 			dad b
 			; get >pos_y of the current element
 			mov a, m
@@ -493,10 +493,10 @@ chars_sort_pos_y:
 @swap:
 			; swap the current and next elements
 			; stack - the prev element
-			; de - char_pos_y + 1 of the current element
-			; hl - char_pos_y + 1 of the next element
+			; de - char.pos_y + 1 of the current element
+			; hl - char.pos_y + 1 of the next element
 
-			LXI_B_TO_DIFF(char_pos_y + 1, char_data_next_ptr)
+			LXI_B_TO_DIFF(char.pos_y + 1, char.next_ptr)
 			dad b
 			xchg
 			dad b
@@ -542,10 +542,10 @@ chars_sort_pos_y:
 
 @advance:
 			; stack - the prev element
-			; de - char_pos_y + 1 of the current element
-			; hl - char_pos_y + 1 of the next element
+			; de - char.pos_y + 1 of the current element
+			; hl - char.pos_y + 1 of the next element
 
-			LXI_B_TO_DIFF(char_pos_y + 1, char_data_next_ptr)
+			LXI_B_TO_DIFF(char.pos_y + 1, char.next_ptr)
 			dad b
 			xchg
 			dad b

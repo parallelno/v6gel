@@ -1,7 +1,7 @@
 ; char initialization
 ; in:
 ; c - tile_idx in the room_tiledata array.
-; a - char_id * 4
+; a - char.id * 4
 ; out:
 ; a - TILEDATA_RESTORE_TILE
 ;ex. CHAR_INIT(knight_update, knight_draw, char_impacted, KNIGHT_HEALTH, ACTOR_STATUS_KNIGHT_DETECT_HERO_INIT, knight_idle_anim)

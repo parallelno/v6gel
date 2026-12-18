@@ -6,7 +6,7 @@
 ; Note:
 ; - These values define how the actor system handles each runtime data entry.
 ; - The states is stored in the second byte of the hero_update_ptr,
-;     char_update_ptr, overlay_update_ptr, and back_anim_ptr depending on
+;     char.update_ptr, overlay_update_ptr, and back_anim_ptr depending on
 ;     the actor type.
 ; - If states < $FC, the actor is considered **alive**:
 ;     • Its update function will be called.
@@ -28,7 +28,7 @@ ACTOR_RUNTIME_DATA_END	  = $ff ; End of the entire actor runtime data pool.
 ; Statuses describe what set of animations and behavior is active.
 ; Note:
 ; - Statuses are stored in the `*_status` field (e.g., hero_status,
-;   char_status, overlay_status).
+;   char.status, overlay_status).
 ; - Status defines animation & behavior.
 ; - Status can have multiple enabled special bits (Flags).
 
@@ -61,18 +61,19 @@ ACTOR_STATUS_CUSTOM      = ~ACTOR_STATUS_BITS - 3
 ;===============================================================================
 ; The hero, chars, and overlays are actors and must replicate actor structure.
 ; The can include extra fields that are specific to them.
-actor_update_ptr:			= 0  ;.word function pointer for updating hero logic
-actor_draw_ptr:				= 2  ;.word function pointer for drawing the hero
-actor_status:				= 4  ;.byte what actor is doing visually/game mechanically
-actor_status_timer:			= 5  ;.byte duration of the current status. ticks every update
-actor_anim_timer:			= 6  ;.byte animation frame timer (triggers frame change on overflow)
-actor_anim_ptr:				= 7  ;.word points to the current frame (hero_idle_l_anim + 2 + *hero_preshifted_sprites)
-actor_erase_scr_addr:		= 9  ;.word screen addr for erasing
-actor_erase_scr_addr_old:	= 11 ;.word screen addr for erasing last frame
-actor_erase_wh:				= 13 ;.word width, height
-actor_erase_wh_old:			= 15 ;.word width, height last frame
-actor_pos_x:				= 17 ;.word 16-bit pos x
-actor_pos_y:				= 19 ;.word 16-bit pos y
-actor_speed_x:				= 21 ;.word 16-bit speed x
-actor_speed_y:				= 23 ;.word 16-bit speed y
-ACTOR_RUNTIME_DATA_LEN		= actor_speed_y + WORD_LEN
+.struct actor
+    update_ptr:         word ; function pointer for updating actor logic
+    draw_ptr:           word ; function pointer for drawing an actor
+    status:             byte ; what actor is doing visually/game mechanically
+    status_timer:       byte ; duration of the current status. ticks every update
+    anim_timer:         byte ; animation frame timer (triggers frame change on overflow)
+    anim_ptr:           word ; points to the current anim frame
+    erase_scr_addr:     word ; screen addr for erasing
+    erase_scr_addr_old:	word ; screen addr for erasing last frame
+    erase_wh:     		word ; width, height
+    erase_wh_old: 		word ; width, height last frame
+    pos_x:        		word ; 16-bit pos x
+    pos_y:       		word ; 16-bit pos y
+    speed_x:      		word ; 16-bit speed x
+    speed_y:      		word ; 16-bit speed y
+.endstruct
