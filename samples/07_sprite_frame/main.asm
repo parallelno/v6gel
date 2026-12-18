@@ -61,9 +61,6 @@ SPRITE_INIT_POS_Y = 128
 ; Main game loop: sync to frame start, read controls and update sprite
 ; ---------------------------------------------------------------------------
 main_loop:
-            ; Synchronize with the frame start.
-            hlt
-
             ; Prepare the screen address pointer for the knight sprite.
             lxi h, knight_scr_addr
 
@@ -107,6 +104,9 @@ check_key_right:
 ; - The exported *_meta.asm provides the relative offsets of each frame.
 ; ---------------------------------------------------------------------------
 render:
+            ; Synchronize with the frame start.
+            hlt
+
             ; Erase the sprite at the old position (read address, then call erase)
             lhld knight_scr_addr_old
             xchg
