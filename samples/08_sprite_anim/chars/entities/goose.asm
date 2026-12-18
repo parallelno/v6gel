@@ -41,7 +41,7 @@ GOOSE_DETECT_HERO_DISTANCE = 60
 ; spawn and init a char
 ; in:
 ; c - tile_idx in the room_tiledata array.
-; a - char_id * 4
+; a - char.id * 4
 ; out:
 ; a = TILEDATA_RESTORE_TILE
 goose_init:
@@ -50,10 +50,10 @@ goose_init:
 ; uppdate for GOOSE_ID
 ; anim and a gameplay logic update
 ; in:
-; de - ptr to char_update_ptr
+; de - ptr to char.update_ptr
 goose_update:
-			; advance hl to char_status
-			HL_ADVANCE(char_update_ptr, char_status, BY_HL_FROM_DE)
+			; advance hl to char.status
+			HL_ADVANCE(char.update_ptr, char.status, BY_HL_FROM_DE)
 			mov a, m
 			cpi ACTOR_STATUS_GOOSE_MOVE
 			jz goose_update_move
@@ -75,38 +75,38 @@ goose_update:
 
 ; goose is immune to freeze
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_freeze:
 			mvi m, ACTOR_STATUS_GOOSE_DETECT_HERO_INIT
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_detect_hero_init:
-			; hl = char_status
+			; hl = char.status
 			mvi m, ACTOR_STATUS_GOOSE_DETECT_HERO
 			inx h
 			mvi m, ACTOR_STATUS_GOOSE_DETECT_HERO_TIME
-			HL_ADVANCE(char_status_timer, char_anim_ptr)
+			HL_ADVANCE(char.status_timer, char.anim_ptr)
 			mvi m, <goose_idle_anim
 			inx h
 			mvi m, >goose_idle_anim
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_detect_hero:
 			CHAR_UPDATE_DETECT_HERO(GOOSE_DETECT_HERO_DISTANCE, ACTOR_STATUS_GOOSE_DASH_PREP, ACTOR_STATUS_GOOSE_DASH_PREP_TIME, goose_run_l_anim, GOOSE_ANIM_SPEED_DETECT_HERO, goose_update_anim_check_collision_hero, ACTOR_STATUS_GOOSE_MOVE_INIT, ACTOR_STATUS_GOOSE_MOVE_TIME)
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_move_init:
 			mvi m, ACTOR_STATUS_GOOSE_MOVE
 
 			xchg
 			call random
 			; advance hl to char_speed_x
-			HL_ADVANCE(char_status, char_speed_x, BY_HL_FROM_DE)
+			HL_ADVANCE(char.status, char_speed_x, BY_HL_FROM_DE)
 
 			mvi c, 0 ; tmp c=0
 			cpi $40
@@ -151,7 +151,7 @@ goose_update_move_init:
 			inx h
 			mov m, c
 @set_anim:
-			HL_ADVANCE(char_speed_y + 1, char_anim_ptr, BY_BC)
+			HL_ADVANCE(char_speed_y + 1, char.anim_ptr, BY_BC)
 			; a = rnd
 			CPI_ZERO()
 			; if rnd is positive (up or right movement), then play goose_run_r anim
@@ -168,83 +168,83 @@ goose_update_move_init:
             ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_move:
-			; advance hl to char_status_timer
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jz @set_detect_hero_init
 @update_movement:
 			ACTOR_UPDATE_MOVEMENT_CHECK_TILE_COLLISION(GOOSE_COLLISION_WIDTH, GOOSE_COLLISION_HEIGHT, @set_move_init)
 
-			; hl points to char_pos_y + 1
+			; hl points to char.pos_y + 1
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_pos_y + 1, char_anim_timer, BY_BC)
+			HL_ADVANCE(char.pos_y + 1, char_anim_timer, BY_BC)
 			mvi a, GOOSE_ANIM_SPEED_MOVE
 			jmp goose_update_anim_check_collision_hero
 
 @set_move_init:
-			; hl points to char_pos_x
-			; advance hl to char_status
-			HL_ADVANCE(char_pos_x, char_status, BY_BC)
+			; hl points to char.pos_x
+			; advance hl to char.status
+			HL_ADVANCE(char.pos_x, char.status, BY_BC)
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_INIT
 			inx h
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_TIME
 			ret
 @set_detect_hero_init:
- 			; hl - ptr to char_status_timer
-			; advance hl to char_status
+ 			; hl - ptr to char.status_timer
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_GOOSE_DETECT_HERO_INIT
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_relax:
-			; hl = char_status
-			; advance hl to char_status_timer
+			; hl = char.status
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jz @set_move_init
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_status_timer, char_anim_timer)
+			HL_ADVANCE(char.status_timer, char_anim_timer)
 			mvi a, GOOSE_ANIM_SPEED_RELAX
 			jmp goose_update_anim_check_collision_hero
  @set_move_init:
- 			; hl - ptr to char_status_timer
+ 			; hl - ptr to char.status_timer
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_TIME
-			; advance hl to char_status
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_INIT
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_dash_prep:
-			; hl = char_status
-			; advance hl to char_status_timer
+			; hl = char.status
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jz @set_dash
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_status_timer, char_anim_timer)
+			HL_ADVANCE(char.status_timer, char_anim_timer)
 			mvi a, GOOSE_ANIM_SPEED_DASH_PREP
 			jmp goose_update_anim_check_collision_hero
  @set_dash:
-  			; hl - ptr to char_status_timer
+  			; hl - ptr to char.status_timer
 			mvi m, ACTOR_STATUS_GOOSE_DASH_TIME
-			; advance hl to char_status
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_GOOSE_DASH
-			; advance hl to char_pos_x
-			HL_ADVANCE(char_status, char_pos_x, BY_BC)
+			; advance hl to char.pos_x
+			HL_ADVANCE(char.status, char.pos_x, BY_BC)
 			; reset sub pixel pos_x
 			mvi m, 0
 			; advance hl to pos_x + 1
 			inx h
 			; pos_diff =  hero_pos - goosePosX
 			; speed = pos_diff / ACTOR_STATUS_GOOSE_DASH_TIME
-			lda hero_pos_x + 1
+			lda hero.pos_x + 1
 			sub m
 			mov e, a
 			mvi a, 0
@@ -270,7 +270,7 @@ goose_update_dash_prep:
 			; advance hl to pos_y + 1
 			inx h
 			; do the same for Y
-			lda hero_pos_y + 1
+			lda hero.pos_y + 1
 			sub m
 			mov e, a
 			mvi a, 0
@@ -302,24 +302,24 @@ goose_update_dash_prep:
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 goose_update_dash:
-			; hl = char_status
-			; advance hl to char_status_timer
+			; hl = char.status
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jm @set_move_init
 @apply_movement:
 			call actor_move
-			; hl - ptr to char_pos_x + 1
+			; hl - ptr to char.pos_x + 1
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_pos_x + 1, char_anim_timer, BY_BC)
+			HL_ADVANCE(char.pos_x + 1, char_anim_timer, BY_BC)
 			mvi a, GOOSE_ANIM_SPEED_DASH
 			jmp actor_anim_update
 @set_move_init:
-			; hl points to char_status_timer
+			; hl points to char.status_timer
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_TIME
-			; advance hl to char_status
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_GOOSE_MOVE_INIT
 			ret
@@ -336,7 +336,7 @@ goose_update_anim_check_collision_hero:
 
 ; draw a sprite into a backbuffer
 ; in:
-; de - ptr to char_draw_ptr
+; de - ptr to char.draw_ptr
 goose_draw:
 			lhld goose_get_scr_addr
 			lda goose_ram_disk_s_cmd

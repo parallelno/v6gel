@@ -89,7 +89,7 @@ KNIGHT_DETECT_HERO_DISTANCE = 60
 ; spawn and init a char
 ; in:
 ; c - tile_idx in the room_tiledata array.
-; a - char_id * 4
+; a - char.id * 4
 ; out:
 ; a = TILEDATA_RESTORE_TILE
 knight_init:
@@ -98,10 +98,10 @@ knight_init:
 ;========================================================
 ; anim and a gameplay logic update
 ; in:
-; de - ptr to char_update_ptr
+; de - ptr to char.update_ptr
 knight_update:
-			; advance hl to char_status
-			HL_ADVANCE(char_update_ptr, char_status, BY_HL_FROM_DE)
+			; advance hl to char.status
+			HL_ADVANCE(char.update_ptr, char.status, BY_HL_FROM_DE)
 			mov a, m
 			cpi ACTOR_STATUS_KNIGHT_MOVE
 			jz knight_update_move
@@ -120,20 +120,20 @@ knight_update:
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_detect_hero_init:
-			; hl = char_status
+			; hl = char.status
 			mvi m, ACTOR_STATUS_KNIGHT_DETECT_HERO
 			inx h
 			mvi m, ACTOR_STATUS_KNIGHT_DETECT_HERO_TIME
-			HL_ADVANCE(char_status_timer, char_anim_ptr)
+			HL_ADVANCE(char.status_timer, char.anim_ptr)
 			mvi m, <knight_idle_anim
 			inx h
 			mvi m, >knight_idle_anim
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_detect_hero:
 .if V6_HERO
 			CHAR_UPDATE_DETECT_HERO( KNIGHT_DETECT_HERO_DISTANCE, ACTOR_STATUS_KNIGHT_DEFENCE_INIT, NULL, NULL, KNIGHT_ANIM_SPEED_DETECT_HERO, knight_update_anim_check_collision_hero, ACTOR_STATUS_KNIGHT_MOVE_INIT, ACTOR_STATUS_KNIGHT_MOVE_TIME)
@@ -141,33 +141,33 @@ knight_update_detect_hero:
 
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_speedup_init:
-			; hl - ptr to char_status
+			; hl - ptr to char.status
 			mvi m, ACTOR_STATUS_KNIGHT_DEFENCE
-			; advance hl to char_status_timer
+			; advance hl to char.status_timer
 			inx h
 			mvi m, ACTOR_STATUS_KNIGHT_DEFENCE_TIME
 @check_anim_dir:
 			; aim the char to the hero dir
-			; advance hl to char_pos_x + 1
-			HL_ADVANCE(char_status_timer, char_pos_x + 1, BY_BC)
-			lda hero_pos_x + 1
+			; advance hl to char.pos_x + 1
+			HL_ADVANCE(char.status_timer, char.pos_x + 1, BY_BC)
+			lda hero.pos_x + 1
 			cmp m
 			lxi d, knight_run_l_anim
 			jc @dir_x_neg
 @dir_x_positive:
 			lxi d, knight_run_r_anim
 @dir_x_neg:
-			; advance hl to char_anim_ptr
-			HL_ADVANCE(char_pos_x + 1, char_anim_ptr, BY_BC)
+			; advance hl to char.anim_ptr
+			HL_ADVANCE(char.pos_x + 1, char.anim_ptr, BY_BC)
 			mov m, e
 			inx h
 			mov m, d
 
-			; set the speed according to a char_id (KNIGHT_HORIZ_ID / KNIGHT_VERT_ID)
-			; advance hl to char_id
-			HL_ADVANCE(char_anim_ptr + 1, char_id, BY_BC)
+			; set the speed according to a char.id (KNIGHT_HORIZ_ID / KNIGHT_VERT_ID)
+			; advance hl to char.id
+			HL_ADVANCE(char.anim_ptr + 1, char.id, BY_BC)
 			mov a, m
 
 .if V6_ROOMS
@@ -177,7 +177,7 @@ knight_update_speedup_init:
 
 @speed_horiz:
 			; advance hl to char_speed_x
-			HL_ADVANCE(char_id, char_speed_x, BY_BC)
+			HL_ADVANCE(char.id, char_speed_x, BY_BC)
 			; dir positive if e == knight_run_r_anim and vise versa
 			mvi a, <knight_run_r_anim
 			cmp e
@@ -197,9 +197,9 @@ knight_update_speedup_init:
 			mov m, a
 			ret
 @speed_vert:
-			; advance hl to char_pos_y + 1
-			HL_ADVANCE(char_id, char_pos_y + 1, BY_BC)
-			lda hero_pos_y + 1
+			; advance hl to char.pos_y + 1
+			HL_ADVANCE(char.id, char.pos_y + 1, BY_BC)
+			lda hero.pos_y + 1
 			cmp m
 			lxi d, KNIGHT_DEFENCE_SPEED_NEG
 			jc @speed_y_neg
@@ -220,16 +220,16 @@ knight_update_speedup_init:
 			ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_speedup:
-			; hl = char_status
-			; advance hl to char_status_timer
+			; hl = char.status
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jnz @update_movement
 			; defence time is over
- 			; hl - ptr to char_status_timer
-			; advance hl to char_status
+ 			; hl - ptr to char.status_timer
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_KNIGHT_DETECT_HERO_INIT
 			ret
@@ -239,32 +239,32 @@ knight_update_speedup:
 			ACTOR_UPDATE_MOVEMENT_CHECK_TILE_COLLISION(KNIGHT_COLLISION_WIDTH, KNIGHT_COLLISION_HEIGHT, @collided_with_tiles)
 .endif
 
-			; hl points to char_pos_y + 1
+			; hl points to char.pos_y + 1
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_pos_y + 1, char_anim_timer, BY_BC)
+			HL_ADVANCE(char.pos_y + 1, char_anim_timer, BY_BC)
 			mvi a, KNIGHT_ANIM_SPEED_DEFENCE
 			jmp knight_update_anim_check_collision_hero
 
 @collided_with_tiles:
-			; hl points to char_pos_x
-			; advance hl to char_status
-			HL_ADVANCE(char_pos_x, char_status, BY_BC)
+			; hl points to char.pos_x
+			; advance hl to char.status
+			HL_ADVANCE(char.pos_x, char.status, BY_BC)
 			mvi m, ACTOR_STATUS_KNIGHT_DEFENCE_INIT
-			; hl points to char_status
+			; hl points to char.status
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_status, char_anim_timer)
+			HL_ADVANCE(char.status, char_anim_timer)
 			mvi a, KNIGHT_ANIM_SPEED_DEFENCE
 			jmp knight_update_anim_check_collision_hero
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_move_init:
-			; hl = char_status
+			; hl = char.status
 			mvi m, ACTOR_STATUS_KNIGHT_MOVE
-			; advance hl to char_status_timer
+			; advance hl to char.status_timer
 
-			; advance hl to char_id
-			HL_ADVANCE(char_status, char_id, BY_DE)
+			; advance hl to char.id
+			HL_ADVANCE(char.status, char.id, BY_DE)
 .if V6_ROOMS
 			mov a, m
 			cpi KNIGHT_VERT_ID
@@ -280,7 +280,7 @@ knight_update_move_init:
 			ani %01111111 ; to clear the last bit
 			ora b
 			; advance hl to char_speed_x
-			HL_ADVANCE(char_id, char_speed_x, BY_HL_FROM_DE)
+			HL_ADVANCE(char.id, char_speed_x, BY_HL_FROM_DE)
 
 			cpi $40
 			jc @speed_x_positive
@@ -324,7 +324,7 @@ knight_update_move_init:
 			inx h
 			mov m, c
 @set_anim:
-			HL_ADVANCE(char_speed_y + 1, char_anim_ptr, BY_BC)
+			HL_ADVANCE(char_speed_y + 1, char.anim_ptr, BY_BC)
 			; a = rnd
 			adi $40
 			; if rnd is positive (up or right movement), then play knight_run_r_anim anim
@@ -341,10 +341,10 @@ knight_update_move_init:
             ret
 
 ; in:
-; hl - ptr to char_status
+; hl - ptr to char.status
 knight_update_move:
-			; hl = char_status
-			; advance hl to char_status_timer
+			; hl = char.status
+			; advance hl to char.status_timer
 			inx h
 			dcr m
 			jz @set_detect_hero_init
@@ -352,22 +352,22 @@ knight_update_move:
 .if V6_ROOMS
 			ACTOR_UPDATE_MOVEMENT_CHECK_TILE_COLLISION(KNIGHT_COLLISION_WIDTH, KNIGHT_COLLISION_HEIGHT, @set_move_init)
 
-			; hl points to char_pos_y + 1
+			; hl points to char.pos_y + 1
 			; advance hl to char_anim_timer
-			HL_ADVANCE(char_pos_y + 1, char_anim_timer, BY_BC)
+			HL_ADVANCE(char.pos_y + 1, char_anim_timer, BY_BC)
 			mvi a, KNIGHT_ANIM_SPEED_MOVE
 			jmp knight_update_anim_check_collision_hero
 .endif
 
 @set_move_init:
-			; hl points to char_pos_x
-			; advance hl to char_status
-			HL_ADVANCE(char_pos_x, char_status, BY_BC)
+			; hl points to char.pos_x
+			; advance hl to char.status
+			HL_ADVANCE(char.pos_x, char.status, BY_BC)
 			mvi m, ACTOR_STATUS_KNIGHT_MOVE_INIT
 			ret
 @set_detect_hero_init:
- 			; hl - ptr to char_status_timer
-			; advance hl to char_status
+ 			; hl - ptr to char.status_timer
+			; advance hl to char.status
 			dcx h
 			mvi m, ACTOR_STATUS_KNIGHT_DETECT_HERO_INIT
 			ret
@@ -385,7 +385,7 @@ knight_update_anim_check_collision_hero:
 
 ; draw a sprite into a backbuffer
 ; in:
-; de - ptr to char_draw_ptr
+; de - ptr to char.draw_ptr
 knight_draw:
 			lhld knight_get_scr_addr
 			lda knight_ram_disk_s_cmd
