@@ -36,6 +36,15 @@
 
 
 main:
+            call palette_init
+            call knight_init
+@main_loop:
+            call knight_update
+            call knight_draw
+            jmp @main_loop
+
+
+palette_init:
             ; By default the engine uses a black palette.
             ; Request the engine to refresh the hardware palette from
             ; `v6_palette`. The engine watches `v6_palette_update_request` and
@@ -49,13 +58,7 @@ main:
             ; `_pal_lv1_palette_fade_to_black_relative`.
             lxi d, _pal_lv1 + _pal_lv1_palette_fade_to_black_relative
             call palette_fade_reverse
-
-            call knight_init
-
-main_loop:
-            call knight_update
-            call knight_draw
-            jmp main_loop
+            ret
 
 
 knight_init:
@@ -68,9 +71,11 @@ knight_init:
             sta knight_data.status
             mvi a, 0
             sta knight_data.status_timer
+            mvi a, KNIGHT_ANIM_SPEED_IDLE
+            sta knight_data.anim_speed
             mvi a, 0
             sta knight_data.anim_timer
-            lxi h, knight_run_r_anim
+            lxi h, knight_idle_anim
             shld knight_data.anim_ptr
             lxi h, SPRITE_SCR_ADDR
             shld knight_data.erase_scr_addr
@@ -87,28 +92,33 @@ knight_init:
             lxi h, 0
             shld knight_data.speed_x
             shld knight_data.speed_y
-
-
+            ;
             lxi h, _knight
             lxi d, knight_preshifted_sprites
 			call sprite_update_labels
             ret
 
 
-
 knight_update:
             call knight_key_handling
+
+            ; de - speed
+            push d
+            ; do not update the animation if the action code hasn't changed since the last frame
+            ; Z flag is set, and A=0 if the action code hasn't changed
+            cnz knight_anim_set
+            pop d
+            ; if speed is zero, don't update the position
             mov a, d
             ora e
-            push d
             cnz knight_pos_update
-            pop d
             call knight_anim_update
             ret
 
 
 ; out:
 ; de - speed
+; Z flag is set, and A=0 if the action code hasn't changed since the last update.
 knight_key_handling:
             ; Read current keyboard action code provided by engine.
             ; Codes are defined in `v6_controls_consts.asm` and are bitwise ORed together.
@@ -136,87 +146,115 @@ knight_key_handling:
             jz @check_key_down
             ; set speed_y to positive value for moving up
             mvi e, KNIGHT_SPEED
-            ret
+            jmp @check_old_controls
+
 @check_key_down:
             mvi a, CONTROL_CODE_DOWN
             ana c
-            rz
+            jz @check_old_controls
             ; set speed_y to negative value for moving down
             mvi e, <(-KNIGHT_SPEED)
+
+@check_old_controls:
+            ; check if the action code hasn't changed since the last update
+            lxi h, v6_action_code_old
+            mov a, m
+            xra c
+            ; update the old action code
+            mov m, c
             ret
 
 ; in:
 ; de - speed
 knight_pos_update:
-            ; update pos_x and pos_y
+            ; scr boundaries
+            lxi b, (ROOM_WIDTH * TILE_WIDTH - TILE_WIDTH * 2)<<8 | TILE_WIDTH
+
+            ; update pos_x
             lxi h, knight_data.pos_x + 1
             mov a, m
             add d
             mov m, a
+            call clamp_m
+
+            ; update pos_y
             HL_ADVANCE(actor.pos_x + 1, actor.pos_y + 1)
             mov a, m
             add e
             mov m, a
-            call knight_collision_detection
+            call clamp_m
             ret
 
 
-knight_collision_detection:
-            lxi h, knight_data.pos_x + 1
-            call @validate_min_max
-            HL_ADVANCE(actor.pos_x + 1, actor.pos_y + 1)
-            jmp @validate_min_max
-
-@validate_min_max:
-            mov a, m
-            cpi TILE_WIDTH
+; clamp M register
+; in:
+; M - value
+; c - min
+; b - max
+clamp_m:
+            cmp c
             jnc @check_max
-            mvi m, TILE_WIDTH
+@check_min:
+            mov m, c
             ret
 @check_max:
-            cpi ROOM_WIDTH * TILE_WIDTH - TILE_WIDTH * 2
+            cmp b
             rc
-            mvi m, ROOM_WIDTH * TILE_WIDTH - TILE_WIDTH * 2
+            mov m, b
             ret
 
 ; in:
 ; de - speed
-knight_anim_update:
+knight_anim_set:
             lxi h, knight_data.anim_ptr
-            mov d, a
-            xra e
+            mov a, d
+            ora e
             jz @idle
-            xra e
-            rz
-
-            lda v6_action_code
-            mov c, a
-            lda v6_action_code_old
-            ; check if the action code has changed
-            cmp c
-            rz
-
-@aupdate_anim:
-            lxi b, knight_run_r_anim
-            ; de - speed
             A_TO_ZERO(0)
             ora d
-            jp @set_anim
+            mvi e, KNIGHT_ANIM_SPEED_RUN
+            jz @vertical_move
+
+@horizontal_move:
             lxi b, knight_run_l_anim
+            ; set direction
+            mvi a, 0
+            sta knight_dir
+
+            ; S flag is set if speed_x < 0
+            jm @set_anim
+            lxi b, knight_run_r_anim
+            inr a
+            sta knight_dir
+            jmp @set_anim
+
+@vertical_move:
+            lxi b, knight_run_l_anim
+            lda knight_dir
+            CPI_ZERO(0)
+            jz @set_anim
+            lxi b, knight_run_r_anim
+            jmp @set_anim
+@idle:
+            mvi e, KNIGHT_ANIM_SPEED_IDLE
+            lxi b, knight_idle_anim
 @set_anim:
+            ; e = anim speed
+            ; set the anim
             mov m, c
             HL_ADVANCE(actor.anim_ptr, actor.anim_ptr + 1)
             mov m, b
+            ; set the anim speed
+            HL_ADVANCE(actor.anim_ptr + 1, actor.anim_speed)
+            mov m, e
             ret
-@idle:
-            lda v6_action_code
-            mov c, a
-            lda v6_action_code_old
-            ; check if the action code has changed
-            cmp c
-            rnz
-            lxi b, knight_idle_anim
-            jmp @set_anim
+
+
+knight_anim_update:
+            lda knight_data.anim_speed
+            lxi h, knight_data.anim_timer
+            call actor_anim_update
+            ret
 
 
 knight_draw:
@@ -238,10 +276,6 @@ knight_draw:
             ; hl - width, height
             CALL_RAM_DISK_FUNC(sprite_erase, RAM_DISK_OFF_CMD)
 
-            lxi h, knight_data.anim_timer
-            mvi a, KNIGHT_ANIM_SPEED_IDLE
-            call actor_anim_update
-
 			lhld knight_get_scr_addr
 			A_TO_ZERO(0) ; ram disk access cmd (0 = RAM-disk OFF, data in RAM)
             lxi d, knight_data.draw_ptr
@@ -250,3 +284,5 @@ knight_draw:
 
 
 knight_data: actor
+; 0 - left, 1 - right
+knight_dir: .byte 0

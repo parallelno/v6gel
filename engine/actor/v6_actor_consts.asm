@@ -66,8 +66,9 @@ ACTOR_STATUS_CUSTOM      = ~ACTOR_STATUS_BITS - 3
     draw_ptr:           word ; function pointer for drawing an actor
     status:             byte ; what actor is doing visually/game mechanically
     status_timer:       byte ; duration of the current status. ticks every update
-    anim_timer:         byte ; animation frame timer (triggers frame change on overflow)
+	anim_timer:         byte ; animation frame timer (triggers frame change on overflow)
     anim_ptr:           word ; points to the current anim frame
+    anim_speed:         byte ; animation speed (the less the slower, 0-255, 255 means the next frame is almost every update)
     erase_scr_addr:     word ; screen addr for erasing
     erase_scr_addr_old:	word ; screen addr for erasing last frame
     erase_wh:     		word ; width, height
