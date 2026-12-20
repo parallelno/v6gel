@@ -1,0 +1,21 @@
+{
+	"asset_type": "sprite",
+	"palette_path": "../../06_room_draw/assets/palettes/pal_lv0.json",
+	"path_png": "skeleton.png",
+	"preshifted_sprites": 4,
+	"mask": true,
+	"anims": {
+		"run_r": {"frames": ["run_r0", "run_r1", "run_r2", "run_r3"], "loop": true},
+		"run_l": {"frames": ["run_l0", "run_l1", "run_l2", "run_l3"], "loop": true}
+	},
+	"sprites": [
+		{"name": "run_r0", "x": 0, "y": 0,   "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_r1", "x": 0, "y": 16,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_r2", "x": 0, "y": 32,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_r3", "x": 0, "y": 48,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_l0", "x": 0, "y": 64,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_l1", "x": 0, "y": 80,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_l2", "x": 0, "y": 96,  "width": 16, "height": 15, "mask_x": 16},
+		{"name": "run_l3", "x": 0, "y": 112, "width": 16, "height": 15, "mask_x": 16}
+	]
+}

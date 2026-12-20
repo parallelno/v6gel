@@ -1,0 +1,20 @@
+{
+	"asset_type": "sprite",
+	"palette_path": "../../06_room_draw/assets/palettes/pal_lv0.json",
+	"path_png": "../../del_me_all_assets_here/assets/sprites/art/sprites_npc4.png",
+	"preshifted_sprites": 4,
+	"mask": true,
+	"anims": {
+		"idle":  {"frames": ["idle_r", "idle_l"], "loop": true},
+		"run_r": {"frames": ["run_r0", "run_r1"], "loop": true},
+		"run_l": {"frames": ["run_l0", "run_l1"], "loop": true}
+	},
+	"sprites": [
+		{"name": "idle_r", "x": 1, "y": 34,  "width": 16, "height": 14, "mask_x": 17},
+		{"name": "idle_l", "x": 1, "y": 50,  "width": 16, "height": 14, "mask_x": 17},
+		{"name": "run_r0", "x": 0, "y": 66,  "width": 16, "height": 14, "mask_x": 16},
+		{"name": "run_r1", "x": 0, "y": 82,  "width": 16, "height": 14, "mask_x": 16},
+		{"name": "run_l0", "x": 0, "y": 98,  "width": 16, "height": 14, "mask_x": 16},
+		{"name": "run_l1", "x": 0, "y": 114, "width": 16, "height": 14, "mask_x": 16}
+	]
+}
