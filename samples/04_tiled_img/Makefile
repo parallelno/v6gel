@@ -59,6 +59,7 @@ STACK_MAIN_PROGRAM_ADDR ?= 0x100
 V6_INTERRUPTIONS        ?= 1
 V6_CONTROLS             ?= 0
 V6_MUSIC                ?= 0
+V6_CHARS                ?= 1
 
 TARGET := -target i8080-unknown-v6clang
 

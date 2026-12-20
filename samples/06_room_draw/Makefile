@@ -59,6 +59,7 @@ STACK_MAIN_PROGRAM_ADDR ?= 0x100
 V6_INTERRUPTIONS        ?= 1
 V6_CONTROLS             ?= 0
 V6_MUSIC                ?= 0
+V6_CHARS                ?= 1
 
 TARGET := -target i8080-unknown-v6clang
 
@@ -88,6 +89,7 @@ ENGINE_SRCS  := $(wildcard $(ENGINE_DIR)/*.asm) $(wildcard $(ENGINE_DIR)/*/*.asm
 V6_DEFS := \
     V6_CONTROLS=$(V6_CONTROLS) \
     V6_MUSIC=$(V6_MUSIC) \
+	V6_CHARS=$(V6_CHARS) \
     V6_INTERRUPTIONS=$(V6_INTERRUPTIONS) \
     STACK_MAIN_PROGRAM_ADDR=$(STACK_MAIN_PROGRAM_ADDR)
 
