@@ -31,10 +31,10 @@ chars_init:
 			ACTOR_ERASE_RUNTIME_DATA(char.update_ptr)
 
 			; init runtime_data list
-			lxi h, hero.next_ptr
+			lxi h, hero_runtime_data.next_ptr
 			shld actor_data_head_ptr
 			lxi h, NULL
-			shld hero.next_ptr
+			shld hero_runtime_data.next_ptr
 			ret
 
 

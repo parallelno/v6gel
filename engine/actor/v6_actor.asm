@@ -373,7 +373,7 @@ actor_copy_to_scr:
 ; hl - ptr to actor.pos_x + 1
 ; c flag is 0 if it's too far
 actor_to_hero_distance:
-			lda hero.pos_x + 1
+			lda hero_runtime_data.pos_x + 1
 			sub m
 			jnc @check_pos_x_diff
 			cma
@@ -382,7 +382,7 @@ actor_to_hero_distance:
 			rnc ; return if a pos_x diff too big
 			; advance hl to actor.pos_y + 1
 			INX_H(2)
-			lda hero.pos_y + 1
+			lda hero_runtime_data.pos_y + 1
 			sub m
 			jnc @check_pos_y_diff
 			cma

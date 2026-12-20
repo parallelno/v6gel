@@ -9,7 +9,8 @@ CHAR_TYPE_ALL	= $FF
 ; Char runtime data struct.
 .struct char(actor)
 	next_ptr:	  word ; NULL if it's the last actor in the list
-	impacted_ptr: word ; called by a hero, overlay, npc, etc. to affect this char
+	impacted_ptr: word ; can be called by a hero, char, overlay, etc. to affect this char
+	dir:		  byte ; movement direction
     id:			  byte
     type:    	  byte
 	health:		  byte ; Remaining health points

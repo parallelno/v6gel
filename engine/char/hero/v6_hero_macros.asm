@@ -11,7 +11,7 @@
 			HL_ADVANCE(char.anim_ptr, char.pos_x + 1, BY_BC)
 			; horizontal check
 			mov c, m ; pos_x
-			lda hero.pos_x + 1
+			lda hero_runtime_data.pos_x + 1
 			mov b, a ; tmp
 			adi HERO_COLLISION_WIDTH-1
 			cmp c
@@ -24,7 +24,7 @@
 			; advance hl to char.pos_y + 1
 			INX_H(2)
 			mov c, m ; pos_y
-			lda hero.pos_y + 1
+			lda hero_runtime_data.pos_y + 1
 			mov b, a
 			adi HERO_COLLISION_HEIGHT-1
 			cmp c

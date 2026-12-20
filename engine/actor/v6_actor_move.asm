@@ -96,10 +96,10 @@ actor_move:
 
 /*
 			; slightly new layout, much faster!
-			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
-			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
-			; hero.pos_x:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_x
-			; hero.pos_y:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_y
+			; speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
+			; speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
+			; pos_x:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_x
+			; pos_y:	.storage WORD_LEN ; = hero_runtime_data + actor.pos_y
 
 			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
 			; read speed x
@@ -135,7 +135,7 @@ actor_move:
 /*
 			; TODO: same layout, slightly faster! different OUT!
 			; read speed_y
-			HL_ADVANCE(actor.status_timer, hero_speed_y+1, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.status_timer, actor.speed_y+1, BY_BC) ; 6*4=24cc
 			mov d, m
 			dcx h
 			mov e, m
@@ -145,7 +145,7 @@ actor_move:
 			dcx h
 			mov a, m
 			; pos_x += speed_x
-			HL_ADVANCE(actor.speed_x, hero.pos_x, BY_BC) ; 6*4=24cc
+			HL_ADVANCE(actor.speed_x, actor.pos_x, BY_BC) ; 6*4=24cc
 			add m
 			mov m, a ; store pos_x_l
 			inx h
@@ -167,12 +167,12 @@ actor_move:
 
 /*
 			; slightly new layout, faster!
-			; hero_pos_x_h and hero_pos_y_h are placed next to each other for faster access.
-			; hero_speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
-			; hero_speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
-			; hero.pos_x:   .storage WORD_LEN ;
-			; hero_pos_y_h: .storage BYTE_LEN ;
-			; hero_pos_y_l: .storage BYTE_LEN ;
+			; pos_x_h and hero_pos_y_h are placed next to each other for faster access.
+			; speed_x:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_x
+			; speed_y:	.storage WORD_LEN ; = hero_runtime_data + actor.speed_y
+			; pos_x:   .storage WORD_LEN ;
+			; pos_y_h: .storage BYTE_LEN ;
+			; pos_y_l: .storage BYTE_LEN ;
 
 			HL_ADVANCE(actor.status_timer, hero_speed_y, BY_BC) ; 6*4=24cc
 			; read speed x

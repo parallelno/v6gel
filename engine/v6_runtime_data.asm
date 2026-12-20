@@ -281,25 +281,11 @@ ROOMS_SPAWN_RATE_LEN = ROOMS_MAX
 ; Contains all runtime state for the hero actor.
 ; NOTE:
 ; - Accessed by the custom update and actor draw routines.
-; - The structure from hero_update_ptr to hero.next_ptr must match the
-;     char's runtime data structure for compatibility with shared functions.
-; - The hero_update_ptr + 1 also serves as an Actor Runtime Status Code
+; - The char.update_ptr + 1 also serves as an Actor Runtime Status Code
 ;     (see actor_consts.asm).
 
-; A struct of the hero runtime data.
-.struct hero(actor)
-	next_ptr:	  word ; points to the next actor in the actor_data_head_ptr list for sorting
-	impacted_ptr: word ; called by a char, npc, overlay, etc. to affect the hero
-	dir:		   byte ; direction flag:
-; format: %0000_0VDHD,
-;	V - vertical movement (0 - disabled, 1 - enabled)
-;	H - horizontal movement (0 - disabled, 1 - enabled)
-;	D - direction (0 - left/down, 1 - right/up)
-	type:		  byte ; actor type (e.g. CHAR_TYPE_ALLY)
-.endstruct
-
 ; Base address for hero runtime data
-hero_runtime_data: hero
+hero_runtime_data: char
 .endpack
 
 .pack
@@ -308,8 +294,8 @@ hero_runtime_data: hero
 ;===============================================================================
 ; - The list links the hero and non-dead chars runtime data together.
 ; - It's a singly-linked list with the head pointer actor_data_head_ptr.
-; - The head points to the first actor runtime data (`hero.next_ptr` or
-;     `char.next_ptr`), then the next, etc, ending with NULL.
+; - The head points to the first char runtime data (`char.next_ptr`), then
+;   the next, etc, ending with NULL.
 ; - Used to sort actors by Y position for correct rendering order.
 ; - One bubble sorting iteration per update.
 ; - The list is updated when chars are spawned or destroyed.
