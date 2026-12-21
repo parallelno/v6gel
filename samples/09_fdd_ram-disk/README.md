@@ -9,23 +9,35 @@ The sample plays “8-Bit Nostalgia” from sample 03.
 Run `make` in this folder, or run `make -f samples/09_fdd_ram-disk/Makefile`
 from the repository root. The Makefile uses the repository's `v6export`
 pipeline and `engine/Makefile`, then calls `v6fdd` to package the image.
-Tool paths can be set through `V6ASM`, `V6CLANG`, `V6FDD`, and `V6EMUL`.
-The boot template defaults to `res/fdd/rds308.fdd` beside `V6EMUL`; set
-`FDD_TEMPLATE` to an explicit RDS 3.08 image if your installation doesn't
-include it there.
+Tool paths can be set through `V6ASM`, `V6CLANG`, and `V6FDD`.
+Use a `V6FDD` build that supports `--boot`. If the installed tool
+doesn't list it in `v6fdd --help`, build `cargo build --release -p v6fdd`
+in the `v6asm` checkout and pass `V6FDD=<path-to-built-v6fdd>` to `make`.
 
-The output directory, `build/09_fdd_ram-disk`, contains the linked `.rom`
-and the `.fdd` image. The disk contains `LV0_DATA.BIN`, `LV0_GFX.BIN`,
-`GOOSE.BIN`, `SKELETON.BIN`, and `SONG01.BIN`. It also contains the ROM bytes
-as `APP.COM`, the executable name RDS expects, and an `AUTOEXEC.BAT` that
-launches it from drive A. Mount the image as drive A and initialize the RAM
-disk when RDS prompts on first boot. If RDS is already running or does not
-execute the batch file, run `A:APP` from its prompt.
+The output directory, `build/09_fdd_ram-disk`, contains the game ROM and
+`09_fdd_ram-disk.fdd`. The stock firmware loads the game directly from the
+floppy's boot area; the game starts the music and then reads the graphics
+from the disk directory. The directory
+contains `LV0_DATA.BIN`, `LV0_GFX.BIN`, `GOOSE.BIN`, `SKELETON.BIN`, and
+`SONG01.BIN`. There is no RDS, `APP.COM`, or RAM-disk formatting prompt.
+
+## Run
+
+Use `make run` to build the disk and open it in Devector. The target uses
+the stock 2 KiB `boot/boots.bin` firmware from the Devector installation
+and keeps its settings separate from your usual Devector settings. Set
+`DEVECTOR` if the executable is installed outside the repository's tools.
+
+To boot manually in V6EMUL, select `default1` and mount the image as drive A.
+If you need to trigger the boot manually in either emulator, hold F1+F2
+during Reset (F11) to load the game, then release the keys and Restart (F12)
+to run it from RAM.
 
 ## How the sample works
 
-The RAM disk is banked memory. The engine copies each file from the floppy's
-OS transfer buffer into its assigned bank:
+The RAM disk is banked memory. The engine reads floppy sectors using the
+WD1793 controller and copies each file into its assigned bank. It starts
+music before reading the graphics, with frame interrupts left enabled:
 
 | Bank on RAM disk 1 | Contents |
 | --- | --- |
@@ -56,8 +68,9 @@ loaded bytes in the RAM-disk banks, send a Right-arrow input, observe all
 four mobs bouncing, and check that the music player advances. It saves
 `smoke.png` in the output directory.
 
-The integration test starts RDS and `APP.COM` through the emulator's IPC
-interface, then lets the sample read its own resources from the mounted
-floppy. It does not test the hardware boot-ROM handoff. To try that path,
-run `make boot-smoke`. A fresh RAM disk may require interactive initialization
-before RDS can launch the sample, which the headless boot check does not do.
+The test uses the stock ROM to load the packaged game without injecting the
+game or assets, confirms the game is already in RAM, then requests Restart.
+`make boot-smoke` runs just the startup, rendering, and music checks and
+saves `smoke.bmp`. Both targets use the optional test dependency and default
+to `BOOT_ROM=default1`; set `BOOT_ROM` to the path to `boots.bin` if the
+emulator cannot resolve the preset.

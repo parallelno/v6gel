@@ -1,10 +1,9 @@
-; Booted by RDS as APP.COM at $0100. Only metadata lives in the ROM.
+; Booted by the native floppy firmware at $0100. Only metadata lives in the ROM.
 .global main
 .include "../../engine/common/v6_consts.asm"
 .include "../../engine/common/v6_level_consts.asm"
 .include "../../engine/common/v6_macros.asm"
-.include "../../engine/os/v6_os_consts.asm"
-.include "../../engine/os/v6_os_macros.asm"
+.include "../../engine/os/v6_fdd_macros.asm"
 .include "../../engine/controls/v6_controls_consts.asm"
 .include "../../engine/actor/v6_actor_consts.asm"
 .include "../../engine/char/v6_char_consts.asm"
@@ -33,16 +32,27 @@ SKELETON_GFX = GOOSE_GFX + GOOSE_FILE_LEN
 .endif
 
 main:
+            ; Start the song before loading graphics to demonstrate that
+            ; the native floppy API leaves the music interrupt running.
+            lxi h, song_load
+            call fdd_load
+            jc disk_error
+            CALL_RAM_DISK_FUNC(v6_gc_init_song, RAM_DISK_MUSIC, true)
+            CALL_RAM_DISK_FUNC(v6_gc_start, RAM_DISK_MUSIC)
+            hlt
+            lda v6_gc_buffer_idx
+            sta music_tick_before_load
             lxi h, file_loads
-            lxi d, DISK_A<<8 | 5
-            call load_files_from_params
+            mvi e, 4
+            call fdd_load_files
+            jc disk_error
+            lda v6_gc_buffer_idx
+            sta music_tick_after_load
 
-            ; Clear the OS screen, including the 16 rows above the room.
+            ; Clear the screen, including the 16 rows above the room.
             lxi h, SCR_BUFF0_ADDR
             lxi b, 0
             call mem_erase
-            ; BDOS calls leave interrupts disabled.
-            ei
 
             lxi b, LEVEL_DATA
             lxi h, GFX_MEMORY<<8 | GFX_STACK
@@ -73,9 +83,6 @@ main:
             call sprite_update_labels
             call cast_init
 
-            ; Initialize and start the GigaChad player on its own bank.
-            CALL_RAM_DISK_FUNC(v6_gc_init_song, RAM_DISK_MUSIC, true)
-            CALL_RAM_DISK_FUNC(v6_gc_start, RAM_DISK_MUSIC)
             call cast_draw
             ; The first blit has no previous sprite rectangle to include.
             lxi h, seed_actor_rect
@@ -97,11 +104,28 @@ save_room_planes:
             lxi b, SCR_BUFF_LEN * 3
             jmp mem_copy_to_ram_disk
 
+disk_error:
+            di
+            call v6_gc_pause
+            ; Set a red border to make a missing/unreadable resource visible.
+            mvi a, PORT0_OUT_OUT
+            out 0
+            xra a
+            out 2
+            mvi a, 7
+            out 0x0c
+            hlt
+
+.global music_tick_before_load, music_tick_after_load
+music_tick_before_load: .byte 0
+music_tick_after_load:  .byte 0
+
 file_loads:
-            FILE_LOAD_PARAMS(LV0_DATA_FILENAME_PTR, GFX_STACK, LEVEL_DATA, LV0_DATA_FILE_LEN)
-            FILE_LOAD_PARAMS(LV0_GFX_FILENAME_PTR, GFX_STACK, LEVEL_GFX, LV0_GFX_FILE_LEN)
-            FILE_LOAD_PARAMS(GOOSE_FILENAME_PTR, GFX_STACK, GOOSE_GFX, GOOSE_FILE_LEN)
-            FILE_LOAD_PARAMS(SKELETON_FILENAME_PTR, GFX_STACK, SKELETON_GFX, SKELETON_FILE_LEN)
-            FILE_LOAD_PARAMS(SONG01_FILENAME_PTR, RAM_DISK_S2, _gc_song_data, SONG01_FILE_LEN)
+            FDD_LOAD_PARAMS(LV0_DATA_FILENAME_PTR, GFX_STACK, LEVEL_DATA, LV0_DATA_FILE_LEN)
+            FDD_LOAD_PARAMS(LV0_GFX_FILENAME_PTR, GFX_STACK, LEVEL_GFX, LV0_GFX_FILE_LEN)
+            FDD_LOAD_PARAMS(GOOSE_FILENAME_PTR, GFX_STACK, GOOSE_GFX, GOOSE_FILE_LEN)
+            FDD_LOAD_PARAMS(SKELETON_FILENAME_PTR, GFX_STACK, SKELETON_GFX, SKELETON_FILE_LEN)
+song_load:
+            FDD_LOAD_PARAMS(SONG01_FILENAME_PTR, RAM_DISK_S2, _gc_song_data, SONG01_FILE_LEN)
 
 .include "characters.asm"

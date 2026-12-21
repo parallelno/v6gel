@@ -1,6 +1,6 @@
 # Build from this directory or from the repository root with -f.
 .DEFAULT_GOAL := all
-.PHONY: all assets engine rom fdd test boot-smoke clean
+.PHONY: all assets engine rom fdd run test boot-smoke clean
 
 ifeq ($(OS),Windows_NT)
     EXE := .exe
@@ -23,10 +23,9 @@ V6ASM   ?= $(ROOT_DIR)/tools/v6asm/v6asm$(EXE)
 V6FDD   ?= $(ROOT_DIR)/tools/v6asm/v6fdd$(EXE)
 V6CLANG ?= $(ROOT_DIR)/tools/v6clang/bin/clang$(EXE)
 V6EMUL  ?= $(ROOT_DIR)/tools/v6emul/v6emul$(EXE)
+DEVECTOR ?= $(ROOT_DIR)/tools/devector/devector$(EXE)
+BOOT_ROM ?= default1
 PYTHON  ?= $(if $(wildcard $(ROOT_DIR)/$(VENV_BIN)/python$(EXE)),$(ROOT_DIR)/$(VENV_BIN)/python$(EXE),python)
-V6EMUL_DIR := $(dir $(subst \,/,$(V6EMUL)))
-FDD_TEMPLATE ?= $(V6EMUL_DIR)res/fdd/rds308.fdd
-BOOT_ROM ?= default2
 export PYTHONPATH := $(ROOT_DIR)/scripts
 
 ENGINE_DIR := $(ROOT_DIR)/engine
@@ -35,8 +34,6 @@ V6_OBJ     := $(OUT_DIR)/v6/v6.o
 MAIN_OBJ   := $(OUT_DIR)/main.o
 OUT_ROM    := $(OUT_DIR)/$(NAME).rom
 OUT_FDD    := $(OUT_DIR)/$(NAME).fdd
-APP_COM    := $(OUT_DIR)/APP.COM
-AUTOEXEC   := $(OUT_DIR)/AUTOEXEC.BAT
 STACK_ADDR := 0x7FFE
 
 LEVEL_DIR := $(ROOT_DIR)/samples/06_room_draw/assets
@@ -72,7 +69,7 @@ $(eval $(call export_asset,SONG01,song01,$(MUSIC_DIR)/song01.json,$(wildcard $(M
 
 $(V6_OBJ): $(ENGINE_SRC) $(ENGINE_DIR)/Makefile $(SAMPLE_DIR)/Makefile
 	$(MAKE) -C "$(ENGINE_DIR)" engine V6ASM="$(V6ASM)" V6_OBJ="$(V6_OBJ)" \
-	    V6_OS=1 V6_INTERRUPTIONS=1 V6_CONTROLS=1 V6_CHARS=1 V6_MUSIC=1 \
+	    V6_FDD=1 V6_OS=0 V6_INTERRUPTIONS=1 V6_CONTROLS=1 V6_CHARS=1 V6_MUSIC=1 \
 	    V6_ROOMS=0 V6_HERO=0 V6_VFX=0 STACK_MAIN_PROGRAM_ADDR=$(STACK_ADDR)
 
 $(MAIN_OBJ): $(wildcard $(SAMPLE_DIR)/*.asm) $(ENGINE_SRC) $(ASSET_BINS) \
@@ -84,23 +81,19 @@ $(OUT_ROM): $(MAIN_OBJ) $(V6_OBJ)
 	"$(V6CLANG)" -target i8080-unknown-v6clang -nostdlib \
 	    "$(MAIN_OBJ)" "$(V6_OBJ)" -Wl,-Map,"$(OUT_DIR)/$(NAME).map" -o "$@"
 
-# CP/M runs the same ROM bytes at 0x100 under the executable .COM extension.
-$(APP_COM): $(OUT_ROM)
-	"$(PYTHON)" -c "import shutil; shutil.copyfile(r'$<', r'$@')"
+$(OUT_FDD): $(OUT_ROM) $(ASSET_BINS) $(SAMPLE_DIR)/Makefile
+	"$(V6FDD)" --boot "$(OUT_ROM)" \
+	    $(foreach f,$(ASSET_BINS),-i "$(f)") -o "$@"
 
-$(AUTOEXEC): $(APP_COM) $(SAMPLE_DIR)/Makefile
-	"$(PYTHON)" -c "from pathlib import Path; Path(r'$@').write_bytes(b'A:\r\nAPP.COM\r\n\x1a')"
-
-$(OUT_FDD): $(APP_COM) $(ASSET_BINS) $(AUTOEXEC) $(wildcard $(FDD_TEMPLATE))
-	"$(V6FDD)" -t "$(FDD_TEMPLATE)" $(foreach f,$(ASSET_BINS),-i "$(f)") \
-	    -i "$(APP_COM)" -i "$(AUTOEXEC)" -o "$@"
+run: $(OUT_FDD)
+	"$(PYTHON)" -c "import json, sys; from pathlib import Path; Path(sys.argv[1]).write_text(json.dumps(dict(bootPath='boot/boots.bin')), encoding='utf-8')" "$(OUT_DIR)/devector-settings.json"
+	"$(DEVECTOR)" -settingsPath "$(OUT_DIR)/devector-settings.json" -path "$<"
 
 test: $(OUT_FDD)
-	"$(PYTHON)" "$(SAMPLE_DIR)/test_fdd.py" "$(V6EMUL)" "$<"
+	"$(PYTHON)" "$(SAMPLE_DIR)/test_fdd.py" "$(V6EMUL)" "$<" --boot-rom "$(BOOT_ROM)"
 
 boot-smoke: $(OUT_FDD)
-	"$(V6EMUL)" --boot-rom "$(BOOT_ROM)" --fdd "$<" --fdd-autoboot \
-	    --run-frames 1500 --dump-cpu --screenshot "$(OUT_DIR)/smoke.bmp"
+	"$(PYTHON)" "$(SAMPLE_DIR)/test_fdd.py" "$(V6EMUL)" "$<" --boot-rom "$(BOOT_ROM)" --boot-only
 
 clean:
 	$(call rmdir,$(OUT_DIR))
