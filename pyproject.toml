@@ -15,6 +15,9 @@ dependencies = [
 dev = [
     "ruff>=0.6",
 ]
+test-fdd = [
+    "msgpack>=1.0",
+]
 
 [project.scripts]
 v6export = "v6gel.cli.v6export:main"
