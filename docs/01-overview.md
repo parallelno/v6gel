@@ -29,7 +29,7 @@ The repository bundles three things:
 - **Asm + C friendly.** The library follows the V6CLANG calling convention so you can
   call engine routines from C or drop down to assembly for hot paths.
 - **One-command asset builds.** A single driver converts every asset listed in a
-  build config and packs them into a bootable floppy image.
+  build config and packs them into a floppy image with an optional boot program.
 
 ## Repository structure
 
@@ -39,14 +39,13 @@ engine/        The runtime engine library (assembly).
   controls/      Keyboard / joystick input.
   gfx/           Sprites, tiles, backgrounds, decals, tiled images, text.
   misc/          Interrupts, memory utils, palette, RNG, ZX0 decompression.
-  os/            CP/M-style file I/O, OS init, RAM-disk control.
+  os/            Optional read-only floppy loader for MicroDOS disks.
   sound/         AY-3-8910 music player ("GigaChad") + 8253 sound effects.
   v6.asm         Library entry point that .includes every module.
   Makefile       Assembles the library to an object file.
 
 scripts/       The asset pipeline (Python 3).
   v6export.py    CLI: export one asset (dispatch by asset_type).
-  v6loads.py     CLI: RAM-disk packing + loads.asm + includes/consts.
   build_assets.py Driver: export every asset of a config and build an FDD.
   clear.py       Clean build outputs.
   exporters/     One module per asset type (sprite, font, music, level, ...).

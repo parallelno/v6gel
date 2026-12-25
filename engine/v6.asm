@@ -51,6 +51,10 @@
     .include "misc/v6_interruption.asm"
 .endif
 
+.if V6_FDD
+    .include "os/v6_fdd.asm"
+.endif
+
 .include "gfx/v6_sprite.asm"
 .include "gfx/v6_sprite_draw.asm"
 .include "gfx/v6_sprite_draw_onscr.asm"
@@ -122,10 +126,9 @@ _crt0_bss_step:
     JMP _crt0_bss_loop
 _crt0_bss_done:
 
-
-	; disable the RAM Disk 0 because the OS uses it
+	; Start with both RAM disks unmapped.
 	RAM_DISK_OFF_NO_RESTORE(true, RAM_DISK0_PORT)
-	RAM_DISK_OFF_NO_RESTORE() ; disable RAM Disk used by the game
+	RAM_DISK_OFF_NO_RESTORE()
 
 .if V6_INTERRUPTIONS == 1
     ; set the interrupt routine vector

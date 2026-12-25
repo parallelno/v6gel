@@ -7,7 +7,7 @@ exporter for its ``asset_type`` and produces, by default:
 * ``<name>.bin``           the raw data blob (later transport-compressed and
                             stored on the FDD image), and
 * ``<name>_meta.asm``      the metadata linked into the main program, and
-* ``<name>.manifest.json`` a placement-agnostic record consumed by ``v6loads``.
+* ``<name>.manifest.json`` a placement-agnostic record describing the exported asset.
 
 With ``--emit-asm`` the human-readable ``<name>_data.asm`` (the source the blob
 is assembled from) is also kept, for debugging.

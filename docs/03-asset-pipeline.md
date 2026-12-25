@@ -10,7 +10,7 @@ describes the source formats, the exported formats, and each asset type.
 |--------------------|--------------------|
 | PNG art + JSON metadata | `<NAME>.BIN` raw blob |
 | Tiled `.tmj` / `.tsx` maps | `<name>_meta.asm` (linked into the program) |
-| YM (`.ym`) chip-music dumps | `<name>.manifest.json` (consumed by `v6loads`) |
+| YM (`.ym`) chip-music dumps | `<name>.manifest.json` (machine-readable blob metadata) |
 
 Every asset's source JSON declares an `"asset_type"`, which selects the exporter.
 Blobs are streamed from a **RAM disk** at run time; the `_meta.asm` provides the
@@ -19,17 +19,10 @@ locate frames, glyphs, rooms, etc. inside the blob once it is loaded.
 
 ### The build config
 
-A top-level config (`asset_type: "config"`, e.g. `assets/config.json`) ties a
-build together. Key fields:
-
-| Field | Meaning |
-|-------|---------|
-| `consts` | Build-wide constants (e.g. `DEBUG`, `LOCALIZATION`). |
-| `loads` | Named groups of asset paths to load together (e.g. `permanent`, `menu`, `level0`). Drives RAM-disk packing. |
-| `loaded_after_stack` | Asset types placed in the high RAM-disk segment (after the stack). |
-| `types_alignment` | Per-type byte alignment (e.g. `music: 256`). |
-| `ram_disk_reserve` | Banks/lengths reserved from packing. |
-| `basefdd_path` | Template floppy image used by `v6fdd`. |
+A top-level config with `asset_type: "config"` lists asset paths in the named
+groups under `loads`. `build_assets` exports each distinct path once and packs
+the results onto the floppy. Groups organize the source list; the game decides
+when to load each file and where to put it in the RAM disk.
 
 ## Common blob conventions
 

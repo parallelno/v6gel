@@ -18,7 +18,7 @@ get you started quickly.
 - **OS & memory** — CP/M-style file I/O, RAM-disk asset streaming, palette
   fades, RNG, and ZX0 decompression.
 - **Asset pipeline** — one command converts every asset of a build config and
-  packs them into a bootable floppy image.
+  packs them into a floppy image with an optional boot program.
 
 ## Documentation
 
@@ -68,12 +68,27 @@ The result is `build/release/config.fdd`, ready to boot in a Vector-06c
 emulator. For iterating on a single asset, use `v6export` directly — see
 [Building & Tooling](docs/02-building.md#one-asset-at-a-time--v6export).
 
+## Arcade sample
+
+[10_arcade](samples/10_arcade/README.md) is **Signal Shift**, an original
+ladder-and-platform game for the Vector-06c. Catch falling signal packets,
+avoid the maintenance drones, and clear three stages to a looping, single-chip
+AY-3-8910 soundtrack.
+
+```sh
+make -C samples/10_arcade run
+```
+
+Omit `run` to build the bootable `build/10_arcade/10_arcade.fdd` without
+launching the emulator. The disk includes the title screen, three themed
+stages, and the animated sprites.
+
 
 ## Repository layout
 
 ```
 engine/    Runtime engine library (assembly).
-scripts/   Asset pipeline (Python): v6export, v6loads, build_assets, exporters.
+scripts/   Asset pipeline (Python): v6export, build_assets, exporters.
 assets/    Source assets (PNG art, Tiled maps, YM music, JSON metadata).
 samples/   Minimal example projects.
 tools/     External tools (AY emulator, FDD tool, ZX0 compressor).

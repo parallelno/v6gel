@@ -107,19 +107,24 @@ Action-code bits: `RIGHT`(0), `LEFT`(1), `UP`(2), `DOWN`(3), `RETURN`(4),
 
 ---
 
-## OS & files — `os/`
+## Floppy loading — `os/`
 
 | Routine | Purpose |
 |---------|---------|
-| `v6_os_init` | Initialize the OS: RDS mode, screen mapping, interrupt vector. `HL`=interrupt routine. |
-| `load_files_from_params` | Load several files described by a parameter list. `HL`=params, `E`=count. |
-| `load_file` / `save_file` / `del_file` | Single-file load / save / delete via BDOS. |
-| `set_file_name` / `copy_filebase` | Build / copy FCB filenames. |
-| `v6_os_exit` | Clean exit back to the system. |
-| `v6_os_error_*` | Standard error messages (file open, hardware, invalid FCB). |
+| `fdd_load` | Load one file from drive A. `HL` points to an `FDD_LOAD_PARAMS` entry. |
+| `fdd_load_files` | Load several files. `HL` points to the parameter table; `E` is the count. |
 
-Useful macros: `SYS_CALL` / `SYS_CALL_D` (BDOS calls),
-`FILE_LOAD_PARAMS(...)` (build a file-load record).
+Enable with `V6_FDD=1`. The loader is read-only and supports MicroDOS user 0.
+Both calls return carry on failure and leave the interrupt enable state unchanged.
+`FDD_LOAD_PARAMS` stores the filename pointer, destination, even byte length,
+and bank selector (`RAM_DISK_S0`–`RAM_DISK_S3`, or `RAM_DISK_OFF_CMD` for
+ordinary RAM). The loader copies sector data using memory mapping so a frame
+interrupt cannot overwrite the preceding sector's final bytes.
+
+In the Sample 09 build the loader adds **about 500 bytes of code** and **5,133 bytes
+of scratch RAM**: 4,096 for the directory, 1,024 for one data sector, and
+13 for state. Scratch RAM is zero-initialized by the engine; it does not add
+bytes to the game ROM. With `V6_FDD=0` none of this is linked in.
 
 ---
 
@@ -191,4 +196,4 @@ utility macros used across the engine.
 `RAM_DISK_OFF(...)`.
 
 > v6asm macros are invoked with parentheses — `RRC_(3)`, `PUSH_B(8)`,
-> `FILE_LOAD_PARAMS(...)` — and support default parameter values.
+> `FDD_LOAD_PARAMS(...)` — and support default parameter values.

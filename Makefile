@@ -5,7 +5,7 @@
 # Quick start:
 #   make tools      # download the external tools into tools/
 #   make engine     # assemble the v6 engine library
-#   make assets     # build every asset into a bootable .fdd
+#   make assets     # build every asset into an .fdd
 #   make sample     # build sample 01 (engine + song + main.c -> .rom)
 #   make help       # list every target
 #
@@ -44,9 +44,8 @@ V6CLANG  ?= tools/v6clang/bin/clang$(EXE)
 export PYTHONPATH := scripts
 
 # --- project paths ---------------------------------------------------------
-CONFIG       := assets/config.json
+CONFIG       ?= samples/del_me_all_assets_here/assets/config.json
 BUILD_DIR    := build/release
-FDD_TEMPLATE := assets/basefdd/rds308.fdd
 
 # i8080 / Vector-06c target and stack top (see engine/common/v6_consts.asm).
 TARGET    := -target i8080-unknown-v6clang
@@ -76,9 +75,8 @@ venv:
 ## engine: assemble the v6 engine library to engine/out/v6.o.
 engine: $(ENGINE_OBJ)
 
-$(ENGINE_OBJ): $(wildcard engine/**/*.asm) engine/v6.asm
-	$(call mkdir,engine/out)
-	cd engine && "$(abspath $(V6ASM))" v6.asm -o out/v6.o -f obj
+$(ENGINE_OBJ): $(wildcard engine/*.asm engine/*/*.asm engine/*/*/*.asm) engine/Makefile
+	$(MAKE) -C engine engine V6ASM="$(abspath $(V6ASM))" V6_OBJ="$(abspath $(ENGINE_OBJ))"
 
 ## song: assemble + compress the sample song (samples/music).
 song: $(SONG_OBJ)
@@ -88,9 +86,9 @@ $(SONG_OBJ): samples/music/song01.asm samples/music/song01_data.asm
 	cd samples/music && "$(abspath $(V6ASM))" song01_data.asm -o out/song01_data.bin
 	cd samples/music && "$(abspath $(V6ASM))" song01.asm -o out/song01.o -f obj
 
-## assets: export every asset of the config and pack a bootable .fdd.
+## assets: export every asset of the config and pack a data .fdd.
 assets:
-	$(PYTHON) -m v6gel.cli.build_assets $(CONFIG) -o $(BUILD_DIR) --fdd-template $(FDD_TEMPLATE)
+	"$(PYTHON)" -m v6gel.cli.build_assets "$(CONFIG)" -o "$(BUILD_DIR)" --v6fdd "$(V6FDD)"
 
 ## sample: build sample 01 (needs the engine and the song).
 sample: $(SAMPLE_ROM)
@@ -116,7 +114,7 @@ help:
 	@echo   venv     Create .venv and install the pipeline + dependencies
 	@echo   engine   Assemble the v6 engine library
 	@echo   song     Assemble + compress the sample song
-	@echo   assets   Build all assets into a bootable .fdd
+	@echo   assets   Build all assets into a data .fdd
 	@echo   sample   Build sample 01 (engine + song + main.c)
 	@echo   run      Build and run sample 01 in v6emul
 	@echo   all      engine + assets + sample

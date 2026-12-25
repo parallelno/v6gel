@@ -6,9 +6,7 @@ Every exporter implements a single uniform entry point::
 
 ``ExportContext`` carries everything an exporter needs (resolved paths, tool
 locations, options). ``AssetManifest`` is the small, placement-agnostic record
-an exporter produces describing the blob it generated; the separate ``v6loads``
-tool consumes a set of these manifests to lay out the RAM Disk and emit the FDD
-load routines.
+an exporter produces describing the blob it generated.
 """
 
 from __future__ import annotations
@@ -89,8 +87,7 @@ class ExportContext:
 class AssetManifest:
 	"""Placement-agnostic description of an exported asset.
 
-	Written to the generated ``manifests`` directory as ``<name>.manifest.json`` and later
-	consumed by ``v6loads`` for RAM Disk packing and load-routine generation.
+	Written to the generated ``manifests`` directory as ``<name>.manifest.json``.
 	"""
 
 	name: str
@@ -102,7 +99,7 @@ class AssetManifest:
 	# RAM Disk requirements (filled in by exporters that need placement):
 	ram_disk_after_stack: bool = False  # must be placed in the high segment
 	ram_disk_align: int = consts.WORD_LEN
-	# Arbitrary exporter-specific extra info for v6loads (init labels etc.):
+	# Arbitrary exporter-specific extra info (init labels etc.):
 	extra: dict = field(default_factory=dict)
 	# Object file produced by --emit-obj (None when not requested):
 	obj_path: Optional[str] = None

@@ -6,8 +6,7 @@ Wires the standalone CLI tools together for a whole build config:
   for each asset listed in the config "loads":
       v6export   -> <name>.bin (+ _meta.asm + manifest)
       zx0        -> <name>.com  (transport compression, optional)
-  v6loads        -> loads.asm / code_consts.asm / build_includes.asm / autoexec
-  v6fdd          -> <config>.fdd  (template + the stored blobs + autoexec)
+  v6fdd          -> <config>.fdd  (stored blobs and optional boot program)
 
 The driver itself contains no asset-format logic; it only orchestrates the
 tools. Up-to-date checking is intentionally not performed here - run it when
@@ -18,7 +17,7 @@ import argparse
 import os
 import sys
 
-from v6gel.cli import v6export, v6loads
+from v6gel.cli import v6export
 from v6gel.utils import asmgen, common, consts, tools
 from v6gel.utils.log import ExportError, TextColor, printc
 
@@ -53,10 +52,10 @@ def parse_args(argv):
 	)
 	p.add_argument("config", help="build config JSON (asset_type=config)")
 	p.add_argument("-o", "--out-dir", default="build/release", help="build output root")
-	p.add_argument("--asm", default=None, help="path to v6asm (default: $V6ASM, tools/v6asm/, or PATH)")
-	p.add_argument("--packer", default=None, help="zx0 packer command (default: $ZX0, tools/zx0/, or PATH)")
-	p.add_argument("--v6fdd", default=None, help="path to v6fdd (default: $V6FDD, tools/v6asm/, or PATH)")
-	p.add_argument("--fdd-template", default=None, help="template/boot FDD image (-t)")
+	p.add_argument("--asm", help="path to v6asm (default: $V6ASM, tools/v6asm/, or PATH)")
+	p.add_argument("--packer", help="zx0 packer command (default: $ZX0, tools/zx0/, or PATH)")
+	p.add_argument("--v6fdd", help="path to v6fdd (default: $V6FDD, tools/v6asm/, or PATH)")
+	p.add_argument("--boot", help="flat program linked at $0100 for boots v3.0")
 	p.add_argument("--transport", action="store_true",
 				help="transport-compress each blob (.bin->.com) before storing on the "
 					"FDD; the runtime must decompress on load. Off by default: blobs "
@@ -91,8 +90,7 @@ def main(argv=None):
 	asm_dir = os.path.join(out_dir, "asm")
 	manifest_dir = os.path.join(out_dir, "manifests")
 	bin_dir = os.path.join(out_dir, "bin")
-	code_dir = os.path.join(out_dir, "code")
-	for d in (asm_dir, manifest_dir, bin_dir, code_dir):
+	for d in (asm_dir, manifest_dir, bin_dir):
 		os.makedirs(d, exist_ok=True)
 
 	transport = args.transport
@@ -115,6 +113,7 @@ def main(argv=None):
 				"--asm", args.asm,
 				"--packer", args.packer,
 				"--stored-ext", stored_ext,
+				"--emit-filename",
 			]
 			if args.emit_asm:
 				export_argv.append("--emit-asm")
@@ -130,27 +129,13 @@ def main(argv=None):
 					f"({os.path.getsize(stored_path)} bytes)", TextColor.GRAY)
 			stored_files.append(stored_path)
 
-		# --- loads / consts / includes / autoexec ---
-		loads_argv = [
-			args.config,
-			"--manifest-dir", manifest_dir,
-			"-o", code_dir,
-			"--bin-dir", bin_dir,
-			"--com-name", asmgen.cpm_filename("app", consts.EXT_COM),
-		]
-		if v6loads.main(loads_argv) != 0:
-			return 1
-		autoexec_path = os.path.join(bin_dir, "AUTOEXEC.BAT")
-
 		# --- FDD image ---
 		fdd_path = os.path.join(out_dir, config_name + consts.EXT_FDD)
 		fdd_cmd = [args.v6fdd]
-		if args.fdd_template:
-			fdd_cmd += ["-t", args.fdd_template]
+		if args.boot:
+			fdd_cmd += ["--boot", args.boot]
 		for stored in stored_files:
 			fdd_cmd += ["-i", stored]
-		if os.path.exists(autoexec_path):
-			fdd_cmd += ["-i", autoexec_path]
 		fdd_cmd += ["-o", fdd_path]
 		asmgen.run(fdd_cmd)
 		printc(f"build_assets: wrote FDD image -> {fdd_path}", TextColor.GREEN)

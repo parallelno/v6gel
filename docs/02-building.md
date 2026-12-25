@@ -6,23 +6,23 @@ commands you will actually run.
 ## Toolchain at a glance
 
 ```
-art (PNG) ─┐
-Tiled maps ┤   v6export        v6loads            v6fdd
-YM music  ─┤   (per asset)     (pack + link)      (image)
-JSON meta ─┘
-            │      │                 │                 │
-            ▼      ▼                 ▼                 ▼
-         <name>.bin          loads.asm          <config>.fdd
-         <name>_meta.asm     code_consts.asm    (bootable floppy)
-         <name>.manifest     build_includes.asm
+PNG / Tiled / YM / JSON
+          |
+       v6export ----> <name>_meta.asm + <name>.manifest.json
+          |
+      <NAME>.BIN
+          |
+        v6fdd <------ game.rom (optional)
+          |
+      <config>.fdd
 ```
 
 | Tool | Role |
 |------|------|
 | **v6asm** | Assembles the engine library and each generated asset data-asm into a raw blob. |
 | **zx0 (`salvador.exe`)** | Compresses data. Used *inside* some formats (music, levels) and, optionally, as a whole-blob transport step. |
-| **v6fdd** | Builds the floppy image from a template plus the stored blobs. |
-| **v6export.py / v6loads.py / build_assets.py** | The Python orchestration described below. |
+| **v6fdd** | Packs assets and an optional boot program into a floppy image. |
+| **v6export.py / build_assets.py** | The Python orchestration described below. |
 
 The external binary paths are discovered automatically: the pipeline looks for a
 tool given by a CLI flag first, then an environment variable (`V6ASM`, `V6FDD`,
@@ -39,7 +39,7 @@ immediately with a clear error message indicating the source of the bad path
 
 The pipeline's Python steps need `Pillow` and `lhafile` (plus `PyQt6` for the
 font editor). The repository's Makefiles run every one of them — `v6export`,
-`v6loads`, `build_assets`, `clear`, `install_tools.py` and the sample asset
+`build_assets`, `clear`, `install_tools.py` and the sample asset
 exports — through a project-local `.venv/`. Create it once from the repo root:
 
 ```sh
@@ -58,11 +58,11 @@ The library compiles to a single object file you link with your game. Build it
 with the engine Makefile (from the repo root or from `engine/`):
 
 ```sh
-make -C engine     # -> build/v6/v6.o
+make -C engine V6_CHARS=1  # -> build/v6/v6.o
 ```
 
 The engine Makefile runs `v6asm` on `engine/v6.asm` with this build's subsystem
-feature flags (`V6_CONTROLS`, `V6_MUSIC`, `V6_INTERRUPTIONS`,
+feature flags (`V6_CONTROLS`, `V6_MUSIC`, `V6_INTERRUPTIONS`, `V6_FDD`,
 `STACK_MAIN_PROGRAM_ADDR`) and writes `build/v6/v6.o`.
 
 `v6.asm` `.include`s every subsystem (`common`, `controls`, `gfx`, `misc`, `os`,
@@ -84,7 +84,7 @@ the manifest to its sibling `manifests` directory.
 - `<NAME>.BIN` — the raw blob (already format-compressed where applicable).
 - `<name>_meta.asm` — small assembly file linked into your program: the blob's
   CP/M filename, its length, and exporter-specific pointer/relative-label tables.
-- `<name>.manifest.json` — machine-readable record consumed by `v6loads`.
+- `<name>.manifest.json` — machine-readable metadata about the exported blob.
 
 `--emit-asm` additionally keeps the human-readable `<name>_data.asm` for
 debugging.
@@ -94,32 +94,18 @@ this when you want to link the asset data directly into a ROM instead of loading
 it from an FDD. The `.o` is written to `--bin-dir` by default; override with
 `--obj-dir`.
 
-### Linking & RAM-disk packing — `v6loads`
-
-```sh
-python -m v6gel.cli.v6loads <config.json> --manifest-dir <dir> -o <code-dir>
-```
-
-`v6loads` reads the build config's `loads` groups plus every manifest and:
-
-- bin-packs each blob into RAM-disk segments (size-descending, honoring
-  per-type alignment and `loaded_after_stack` placement),
-- emits `loads.asm` (the `FILE_LOAD_PARAMS` tables and init/uninit routines),
-- emits `code_consts.asm`, `build_includes.asm`, `build_consts.asm`, and
-  `AUTOEXEC.BAT`.
-
 ### Whole build — `build_assets`
 
 The driver does everything for a config in one shot:
 
 ```sh
-python -m v6gel.cli.build_assets assets/config.json -o build/release \
-    --fdd-template assets/basefdd/rds308.fdd
+python -m v6gel.cli.build_assets <config.json> -o build/release [--boot game.rom]
 ```
 
 For each asset listed in the config it runs `v6export`, optionally transport-
-compresses the blob, then runs `v6loads` and finally `v6fdd` to write
-`build/release/config.fdd`.
+compresses the blob, then runs `v6fdd` to write `build/release/config.fdd`.
+Omit `--boot` for a data-only disk, as the root `make assets` target does.
+The game supplies its own load table and RAM-disk destinations.
 
 Useful flags:
 
@@ -128,7 +114,8 @@ Useful flags:
 | `-o, --out-dir` | Build output root (default `build/release`). |
 | `--emit-asm` | Keep every `*_data.asm` for inspection/diffing. |
 | `--transport` | Whole-blob ZX0 compress (`.bin`→`.com`) before storing on the FDD. **Off by default** — blobs are stored raw because their format-intrinsic compression is already applied. |
-| `--asm`, `--packer`, `--v6fdd`, `--fdd-template` | Override external tool / template paths. |
+| `--asm`, `--packer`, `--v6fdd` | Override external tool paths. |
+| `--boot` | Pack a flat executable linked at `$0100` for stock floppy boot. |
 
 Output layout under the build root:
 
@@ -136,10 +123,30 @@ Output layout under the build root:
 build/release/
   asm/     <name>_meta.asm + optional <name>_data.asm
   manifests/ <name>.manifest.json
-  bin/     <NAME>.BIN  (the stored blobs) + AUTOEXEC.BAT
-  code/    loads.asm, code_consts.asm, build_includes.asm, build_consts.asm
+  bin/     <NAME>.BIN  (the stored blobs)
   config.fdd
 ```
+
+### Stock floppy boot
+
+Sample 09 uses `V6_FDD=1` and the engine's read-only WD1793 loader. Its
+`FDD_LOAD_PARAMS` entries specify an 11-byte MicroDOS filename, the destination,
+an even byte length, and a bank selector (`RAM_DISK_S0`–`RAM_DISK_S3`, or
+`RAM_DISK_OFF_CMD` for ordinary RAM). `fdd_load` and
+`fdd_load_files` return carry on failure and leave interrupt enable unchanged.
+The loader currently reads user 0 on drive A; it does not implement a general
+CP/M syscall interface or file writes.
+
+Use `v6fdd --boot game.rom` with the ordinary `-i` resource arguments.
+`build_assets` accepts the same option. The executable must be a flat binary
+linked at `$0100`.
+The image uses 1 KiB sectors:
+
+| Disk offset | Contents |
+|---|---|
+| `$0000` to `$007F` | Boot header: total sector count at `$04`, checksum at `$1F` |
+| `$0080` onward | Game executable, zero-padded to the end of its last sector |
+| `$A000` onward | MicroDOS directory and data clusters |
 
 ### Cleaning
 

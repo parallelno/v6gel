@@ -50,6 +50,7 @@ READELF ?= $(ROOT_DIR)/tools/v6clang/bin/llvm-readelf$(EXE)
 # every optional subsystem out.
 V6_CONTROLS             ?= 0
 V6_MUSIC                ?= 0
+V6_FDD                  ?= 0
 V6_INTERRUPTIONS        ?= 0
 V6_CHARS                ?= 0
 V6_ROOMS                ?= 0
@@ -81,6 +82,7 @@ $(V6_OBJ): $(ENGINE_SRCS)
 	"$(V6ASM)" "$(ENGINE_DIR)/v6.asm" \
 	    -D V6_CONTROLS=$(V6_CONTROLS) \
 	    -D V6_MUSIC=$(V6_MUSIC) \
+	    -D V6_FDD=$(V6_FDD) \
 	    -D V6_INTERRUPTIONS=$(V6_INTERRUPTIONS) \
 	    -D V6_CHARS=$(V6_CHARS) \
 	    -D V6_HERO=$(V6_HERO) \

@@ -145,7 +145,16 @@ def check_emulator(executable, fdd, boot_rom, boot_only, rom, symbols, blobs):
 				address = 0x88000
 				for name in ("LV0_DATA.BIN", "LV0_GFX.BIN", "GOOSE.BIN", "SKELETON.BIN"):
 					blob = blobs[name]
-					assert memory(address, len(blob)) == blob, f"{name} not in graphics bank"
+					loaded = bytearray(memory(address, len(blob)))
+					if name == "LV0_GFX.BIN":
+						# Drawing the room can overwrite each tile's two stack guard bytes.
+						meta = fdd.parent / "asm" / "lv0_gfx_meta.asm"
+						for value in re.findall(
+							r"_lv0_tile[0-9a-f]+_relative = (0x[0-9a-f]+)", meta.read_text()
+						):
+							offset = int(value, 16)
+							loaded[offset - 2 : offset] = blob[offset - 2 : offset]
+					assert loaded == blob, f"{name} not in graphics bank"
 					address += len(blob)
 				song = blobs["SONG01.BIN"]
 				assert memory(0x78EE0, len(song)) == song, "song not in music bank"

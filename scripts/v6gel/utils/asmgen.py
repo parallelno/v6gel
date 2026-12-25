@@ -102,11 +102,9 @@ def meta_asm(bin_path, body="", emit_filename=False):
 		name_part = fname[0]
 		ext_part = fname[1] if len(fname) > 1 else ""
 		asm += f"{upper}_FILENAME_PTR:\n"
-		asm += f'			.byte "{name_part}" ; filename\n'
-		if len(name_part) < consts.CPM_FILENAME_LEN:
-			pad = " " * (consts.CPM_FILENAME_LEN - len(name_part))
-			asm += f'			.byte "{pad}" ; filename padding\n'
-		asm += f'			.byte "{ext_part}" ; extension\n\n'
+		fcb_name = name_part.ljust(consts.CPM_FILENAME_LEN) + ext_part.ljust(3)
+		asm += "\t\t\t.byte " + ", ".join(f"0x{b:02x}" for b in fcb_name.encode("ascii"))
+		asm += f" ; {fcb_name}\n\n"
 
 	asm += body
 	return asm

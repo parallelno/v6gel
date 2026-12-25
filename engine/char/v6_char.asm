@@ -1,4 +1,5 @@
 .include "char/v6_char_data.asm"
+.global chars_update, chars_copy_to_scr
 ; .include "asm/app/chars/entities/skeleton.asm"
 ; .include "asm/app/chars/entities/skeleton_quest.asm"
 ; .include "asm/app/chars/entities/vampire.asm"
@@ -282,7 +283,10 @@ chars_get_first_collided:
 			jmp @loop
 
 chars_update:
-			ACTORS_INVOKE_IF_ALIVE(char.update_ptr, char.update_ptr, char.size, true)
+			mvi a, 0 ; callback is the update pointer itself
+			lxi d, chars_runtime_data + char.update_ptr + 1
+			lxi h, char.size
+			jmp actors_invoke_if_alive
 
 ; call draw func of every alive char and hero
 ; intro: 12cc
@@ -319,7 +323,7 @@ chars_draw:
 			jmp @loop
 
 chars_copy_to_scr:
-			ACTORS_CALL_IF_ALIVE(char_copy_to_scr, char.update_ptr, char.size, true)
+			ACTORS_CALL_IF_ALIVE(char_copy_to_scr, chars_runtime_data + char.update_ptr, char.size, true)
 
 chars_erase:
 			ACTORS_CALL_IF_ALIVE(char_erase, char.update_ptr, char.size, true)
