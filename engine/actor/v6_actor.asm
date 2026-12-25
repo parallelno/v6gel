@@ -1,4 +1,5 @@
 @memusage_actor:
+.global actor_anim_update, actors_call_if_alive
 .include "actor/v6_actor_move.asm"
 .include "actor/v6_actor_move_check_tile_collision.asm"
 

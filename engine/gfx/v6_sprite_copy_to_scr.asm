@@ -1,3 +1,5 @@
+.global sprite_copy_to_scr_v
+
 ; copy a sprite from the back buff to the screen
 ; in:
 ; de - scr addr

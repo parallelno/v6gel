@@ -1,5 +1,8 @@
+.global sprite_copy_to_back_buff_v
+
 .opt
-; copy a sprite from backbuff1 to backbuff2
+; Copy a rectangle from the RAM_DISK_M_BACKBUFF2 (bank 0) to RAM_DISK_M_BACKBUFF (bank 1).
+
 ; in:
 ; de - scr addr
 ; h - width

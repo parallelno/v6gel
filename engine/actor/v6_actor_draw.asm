@@ -1,8 +1,12 @@
+.global actor_draw
+
 ; renders an actor (hero, char, overlay, vfx, etc) on the screen or back buffer
 ; in:
 ; de - ptr to actor.draw_ptr
 ; hl - sprite_get_scr_addr1, sprite_get_scr_addr4, or sprite_get_scr_addr8
-; a - ram_disk_access_cmd | RAM_DISK_M_BACKBUFF | RAM_DISK_M_8F
+; a - stack mapping for sprite data, optionally combined with memory mapping
+;     to draw into a back buffer instead of the screen
+;     ex.: A reg = ram_disk_access_cmd | RAM_DISK_M_BACKBUFF | RAM_DISK_M_8F
 actor_draw:
 			shld @get_scr_addr_actor + 1
 			sta @ramdisk_cmd + 1
